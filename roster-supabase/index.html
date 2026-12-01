@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://*.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Team Roster</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1b19;--mute:#77746c;--line:#e3e0d8;--acc:#1f6f5c;--accink:#fff;--soft:#e4f1ed;--warn:#b4472b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1d1b;--ink:#efede6;--mute:#9a968b;--line:#34322e;--acc:#4fb79d;--accink:#0d1a16;--soft:#1d2e29;--warn:#e8826a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
+button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+button.d{color:var(--warn)}button.lnk{border:0;background:none;color:var(--acc);padding:6px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}.tabs button{white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.mute{color:var(--mute);font-size:14px}.ok{color:var(--acc)}.bad{color:var(--warn)}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.day{border-top:1px solid var(--line);padding:10px 0}.day:first-child{border-top:0}.day b.t{color:var(--acc)}
+.shift{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--soft);border-radius:8px;padding:6px 9px;margin-top:5px;font-size:14px}
+.shift.me{background:var(--acc);color:var(--accink)}.shift button{padding:2px 9px;margin-left:6px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dh{font-size:11px;color:var(--mute);text-align:center}
+.cell{min-height:64px;border:1px solid var(--line);border-radius:8px;padding:3px;font-size:10px;overflow:hidden;background:var(--card)}
+.cell.o{opacity:.4}.cell.td{border-color:var(--acc)}.cell i{font-style:normal;font-weight:700;font-size:12px;display:block}
+.cell span{display:block;background:var(--soft);border-radius:4px;margin-top:2px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell span.me{background:var(--acc);color:var(--accink)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.av{display:grid;grid-template-columns:auto repeat(3,1fr);gap:6px;align-items:center;margin-bottom:10px}.av button{height:40px;padding:0}
+label.l{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main id="app"><p class="mute">Loading…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL='https://YOUR-PROJECT.supabase.co', SUPABASE_ANON_KEY='YOUR-ANON-KEY'; // the anon key is public by design; the database rules protect the data
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $app=document.getElementById('app');
+const S={session:null,me:null,admin:false,auth:'login',recover:false,members:[],signups:[],shifts:[],claims:[],avail:{},av:{grid:[],min:'',max:''},avDirty:0,mode:'week',cur:new Date(),tab:'roster',ready:false,form:{},msg:'',info:''};
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],SL=[['m','Morning'],['a','Afternoon'],['n','Night']];
+const HOB=[['06:30','15:00','Early 06:30–15:00'],['14:30','23:00','Late 14:30–23:00'],['22:30','07:00','Night 22:30–07:00']];
+function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k]);}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x instanceof Node?x:document.createTextNode(String(x)))});return e}
+const D=s=>new Date(s+'T00:00'),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},fmt=(d,o)=>d.toLocaleDateString(undefined,o);
+const F=k=>S.form[k]||'',slotOf=t=>{const n=parseInt(t||'0');return n<12?'m':n<18?'a':'n'};
+const label=s=>fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})+' · '+s.team+' '+s.start+'–'+s.end;
+const err=e=>{S.msg=(e&&e.message)||String(e);S.info='';render()};
+const run=async p=>{try{const r=await p;if(r&&r.error)throw r.error;S.msg='';await load()}catch(e){err(e)}};
+function inp(k,ph,type,extra){return h('input',Object.assign({placeholder:ph,type:type||'text',value:F(k),oninput:e=>{S.form[k]=e.target.value}},extra||{}))}
+function sel(k,opts){return h('select',{onchange:e=>{S.form[k]=e.target.value;render()}},opts.map((o,i)=>h('option',{value:o[0],...((F(k)===o[0]||(!F(k)&&i===0))?{selected:''}:{})},o[1])))}
+
+/* ---------- session ---------- */
+sb.auth.onAuthStateChange((ev,sess)=>{S.session=sess;if(ev==='PASSWORD_RECOVERY')S.recover=true;setTimeout(boot,0)});
+async function boot(){
+  if(!S.session){S.me=null;S.ready=true;return render()}
+  const {data,error}=await sb.from('profiles').select('*').eq('id',S.session.user.id).single();
+  if(error)return err(error);
+  S.me=data;S.admin=data.role==='admin'&&data.status==='approved';S.ready=true;
+  data.status==='approved'?await load():render();
+}
+setInterval(()=>{const a=document.activeElement;if(S.session&&!document.hidden&&!(a&&/INPUT|SELECT/.test(a.tagName)))boot()},30000);
+
+async function load(){
+  const q=await Promise.all([sb.from('profiles').select('*'),sb.from('shifts').select('*'),sb.from('claims').select('*'),sb.from('availability').select('*')]);
+  const e=q.find(x=>x.error);if(e)return err(e.error);
+  const [p,s,c,a]=q.map(x=>x.data),nm={};
+  S.members=p.filter(x=>x.status==='approved').map(x=>({id:x.id,name:x.full_name,username:x.username,type:x.emp_type}));
+  S.signups=p.filter(x=>x.status==='pending').map(x=>({id:x.id,name:x.full_name,at:x.created_at}));
+  S.members.forEach(m=>nm[m.id]=m.name);
+  S.shifts=s.map(x=>({id:x.id,team:x.team,date:x.date,start:x.start_time.slice(0,5),end:x.end_time.slice(0,5),role:x.note||'',uid:x.user_id,who:nm[x.user_id]||'',open:x.open,by:x.offered_by,byName:nm[x.offered_by]||''}));
+  S.claims=c.map(x=>({sid:x.shift_id,uid:x.user_id}));
+  S.avail={};a.forEach(x=>S.avail[x.user_id]={grid:x.grid,min:x.min_shifts,max:x.max_shifts});
+  if(!S.avDirty){const m=S.avail[S.me.id];S.av=m?{grid:[...m.grid],min:m.min,max:m.max}:{grid:[],min:'',max:''}}
+  render();
+}
+
+/* ---------- auth screens ---------- */
+const pwOk=p=>p.length>=12;
+async function login(){
+  const id=F('lid').trim(),pw=F('lpw');if(!id||!pw){S.msg='Enter your username and password.';return render()}
+  try{
+    if(id.includes('@')){const {error}=await sb.auth.signInWithPassword({email:id,password:pw});if(error)throw error}
+    else{const {data,error}=await sb.functions.invoke('login',{body:{username:id,password:pw}});
+      if(error||!data||!data.access_token)throw new Error('Invalid username or password');
+      const r=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(r.error)throw r.error}
+    S.form={};S.msg='';
+  }catch(e){S.msg=/credentials|username/i.test(e.message)?'Invalid username or password':e.message;render()}
+}
+async function signUp(){
+  const name=F('sname').trim(),em=F('semail').trim(),pw=F('spw');
+  if(!/[a-z]/i.test(name)||name.length<2)return err('Enter your full name.');
+  if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter a valid email.');
+  if(!pwOk(pw))return err('Password must be at least 12 characters.');
+  if(pw!==F('spw2'))return err('Passwords do not match.');
+  const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname}});
+  if(error)return err(error);
+  S.form={};S.msg='';S.auth='login';
+  S.info=data.session?'':'Account created. Check your email to confirm it, then sign in with your email or username.';render();
+}
+function authView(){
+  const c=h('div',{class:'card'});
+  if(S.recover){S.form.np=S.form.np||'';c.append(h('h2',{},'Set a new password'),inp('np','New password (12+ characters)','password',{autocomplete:'new-password'}),inp('np2','Repeat password','password',{autocomplete:'new-password'}),
+    h('button',{class:'p',onclick:async()=>{if(!pwOk(F('np')))return err('Password must be at least 12 characters.');if(F('np')!==F('np2'))return err('Passwords do not match.');
+      const {error}=await sb.auth.updateUser({password:F('np')});if(error)return err(error);S.recover=false;S.form={};S.info='Password updated.';boot()}},'Save password'));return c}
+  if(S.auth==='signup')c.append(h('h2',{},'Create account'),inp('sname','Full name (e.g. Kunal Kumar)','text',{autocomplete:'name'}),inp('semail','Email','email',{autocomplete:'email'}),
+    inp('spw','Password (12+ characters)','password',{autocomplete:'new-password'}),inp('spw2','Repeat password','password',{autocomplete:'new-password'}),
+    h('p',{class:'mute'},'Your username is created for you (first initial + surname, e.g. kkumar). An admin approves your account before you can see the roster.'),
+    h('div',{class:'row'},h('button',{class:'p',onclick:signUp},'Create account'),h('button',{class:'lnk',onclick:()=>{S.auth='login';S.msg='';render()}},'I have an account')));
+  else if(S.auth==='forgot')c.append(h('h2',{},'Reset password'),inp('femail','Your email','email'),
+    h('div',{class:'row'},h('button',{class:'p',onclick:async()=>{await sb.auth.resetPasswordForEmail(F('femail').trim(),{redirectTo:location.origin+location.pathname});
+      S.auth='login';S.info='If that email has an account, a reset link is on its way.';S.msg='';render()}},'Send reset link'),h('button',{class:'lnk',onclick:()=>{S.auth='login';render()}},'Back')));
+  else c.append(h('h2',{},'Sign in'),inp('lid','Username or email','text',{autocomplete:'username',autocapitalize:'none'}),inp('lpw','Password','password',{autocomplete:'current-password'}),
+    h('div',{class:'row'},h('button',{class:'p',onclick:login},'Sign in'),h('button',{class:'lnk',onclick:()=>{S.auth='signup';S.msg='';render()}},'Create account'),h('button',{class:'lnk',onclick:()=>{S.auth='forgot';S.msg='';render()}},'Forgot password?')));
+  return c;
+}
+function waitView(){
+  const r=S.me.status==='rejected';
+  return h('div',{class:'card'},h('h2',{},r?'Access not approved':'Waiting for approval'),
+    h('p',{class:'mute'},r?'An admin has not approved this account. Contact your manager.':'Thanks, '+S.me.full_name+'. Your username is '+S.me.username+'. An admin needs to approve your account before you can see the roster. This page checks automatically.'));
+}
+
+/* ---------- fairness ---------- */
+const offer=id=>{const s=S.shifts.find(x=>x.id===id);return s&&s.open?{by:s.by,name:s.byName}:null};
+function weekCount(uid,date){const w=iso(mon(D(date)));return S.shifts.filter(x=>x.uid===uid&&iso(mon(D(x.date)))===w).length}
+function suggest(s){
+  const key=((D(s.date).getDay()+6)%7)+slotOf(s.start);
+  return S.members.filter(m=>m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
+    const a=S.avail[m.id];if(!a||!a.grid.includes(key))return null;
+    const n=weekCount(m.id,s.date),mx=+a.max||0,mn=+a.min||0;if(mx&&n>=mx)return null;
+    const perm=m.type==='Permanent',cl=S.claims.some(x=>x.sid===s.id&&x.uid===m.id);
+    return{m,score:n/(mx||5)-(n<mn?1:0)-(perm?0.1:0)-(cl?0.3:0),note:(perm?'Permanent':'Casual')+' · '+n+(mx?'/'+mx:'')+' shifts that week'+(n<mn?' (below min '+mn+')':'')+(cl?' · volunteered':'')};
+  }).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,5);
+}
+async function notify(id){const {data,error}=await sb.functions.invoke('notify-open-shift',{body:{shift_id:id}});
+  S.info=error?'':'Email sent to '+(data&&data.sent||'all')+' members.';S.msg=error?'The shift is open, but the email could not be sent.':'';render()}
+const offload=s=>run(sb.rpc('offload_shift',{sid:s.id})).then(()=>{S.tab='open';render();notify(s.id)});
+const assign=(s,m)=>run((async()=>{const r=await sb.from('shifts').update({user_id:m.id,open:false,offered_by:null}).eq('id',s.id);return r.error?r:sb.from('claims').delete().eq('shift_id',s.id)})());
+
+/* ---------- views ---------- */
+function rosterView(mine){
+  const wk=S.mode==='week',c=S.cur,box=h('div',{});
+  const start=wk?mon(c):mon(new Date(c.getFullYear(),c.getMonth(),1));
+  const lab=wk?fmt(start,{day:'numeric',month:'short'})+' – '+fmt(add(start,6),{day:'numeric',month:'short',year:'numeric'}):fmt(c,{month:'long',year:'numeric'});
+  const step=n=>{S.cur=wk?add(c,7*n):new Date(c.getFullYear(),c.getMonth()+n,1);render()};
+  box.append(h('div',{class:'row',style:'margin-bottom:10px'},h('button',{class:wk?'p':'',onclick:()=>{S.mode='week';render()}},'Week'),h('button',{class:wk?'':'p',onclick:()=>{S.mode='month';render()}},'Month'),
+    h('span',{class:'sp'}),h('button',{onclick:()=>step(-1)},'‹'),h('button',{onclick:()=>{S.cur=new Date();render()}},'Today'),h('button',{onclick:()=>step(1)},'›')));
+  const all=mine?S.shifts.filter(s=>s.uid===S.me.id):S.shifts,by={};
+  all.forEach(s=>{(by[s.date]=by[s.date]||[]).push(s)});Object.values(by).forEach(a=>a.sort((x,y)=>x.start.localeCompare(y.start)));
+  const sh=s=>{const me=s.uid===S.me.id;return h('div',{class:'shift'+(me?' me':'')},h('span',{},h('b',{},s.who||'Open'),' · '+[s.team,s.role].filter(Boolean).join(' · ')),
+    h('span',{},s.start+'–'+s.end,s.open?' · open':'',me&&!s.open?h('button',{onclick:()=>{if(confirm('Offer this shift to everyone?'))offload(s)}},'Offload'):null,
+      S.admin?h('button',{class:'d',onclick:()=>run(sb.from('shifts').delete().eq('id',s.id))},'×'):null))};
+  const card=h('div',{class:'card'},h('h2',{},lab)),today=iso(new Date());
+  if(wk)for(let i=0;i<7;i++){const d=add(start,i),l=by[iso(d)]||[];card.append(h('div',{class:'day'},h('b',{class:iso(d)===today?'t':''},DN[i]+' '+d.getDate()),l.length?l.map(sh):h('div',{class:'mute'},mine?'Not rostered':'No shifts')))}
+  else{const g=h('div',{class:'grid'});DN.forEach(n=>g.append(h('div',{class:'dh'},n.slice(0,2))));
+    for(let i=0;i<42;i++){const d=add(start,i);if(i>=35&&d.getMonth()!==c.getMonth())break;const l=by[iso(d)]||[];
+      g.append(h('div',{class:'cell'+(d.getMonth()!==c.getMonth()?' o':'')+(iso(d)===today?' td':'')},h('i',{},d.getDate()),l.slice(0,3).map(s=>h('span',{class:s.uid===S.me.id?'me':''},s.team[0]+' '+(s.who||'Open'))),l.length>3?h('span',{},'+'+(l.length-3)):null))}
+    card.append(g);const list=all.filter(s=>s.date.slice(0,7)===iso(c).slice(0,7)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    if(list.length){card.append(h('h2',{style:'margin-top:14px'},'Shifts this month'));list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric'})),sh(s))))}}
+  box.append(card);
+  if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
+    inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),inp('date','','date'),
+    (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},inp('start','','time'),inp('end','','time')),inp('role','Note (optional)'),
+    h('button',{class:'p',onclick:async()=>{
+      const team=F('team')||'Hobart',hob=team==='Hobart',p=HOB[+(F('pre')||0)],nm=F('who').trim(),m=S.members.find(x=>x.name.toLowerCase()===nm.toLowerCase());
+      if(!F('date')||(!hob&&(!F('start')||!F('end'))))return err('Add a date and, for ERT, start and end times.');
+      if(nm&&!m)return err('Pick a name from the list, or leave it blank for an open shift.');
+      await run(sb.from('shifts').insert({team,date:F('date'),start_time:hob?p[0]:F('start'),end_time:hob?p[1]:F('end'),note:F('role').trim()||null,user_id:m?m.id:null,open:!m,offered_by:null}));
+      S.form={...S.form,who:'',role:''};render()}},'Add shift')));
+  return box;
+}
+function openView(){
+  const box=h('div',{}),list=S.shifts.filter(s=>s.open).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!list.length)box.append(h('div',{class:'card'},h('p',{class:'mute'},'No open shifts right now.')));
+  list.forEach(s=>{const cl=S.claims.filter(x=>x.sid===s.id),mc=cl.some(x=>x.uid===S.me.id);
+    const c=h('div',{class:'card'},h('b',{},label(s)),h('div',{class:'mute'},(s.by?'Offered by '+(s.byName||'a team member'):'Unassigned')+' · '+cl.length+' interested'));
+    const r=h('div',{class:'row',style:'margin-top:10px'});
+    if(s.uid!==S.me.id)r.append(h('button',{class:mc?'':'p',onclick:()=>run(mc?sb.from('claims').delete().eq('shift_id',s.id).eq('user_id',S.me.id):sb.from('claims').insert({shift_id:s.id,user_id:S.me.id}))},mc?'Withdraw':'I can take it'));
+    if(s.by===S.me.id||S.admin){r.append(h('button',{onclick:()=>notify(s.id)},'Email everyone'),
+      h('button',{class:'d',onclick:()=>run(s.uid?sb.rpc('keep_shift',{sid:s.id}):sb.from('shifts').delete().eq('id',s.id))},s.by===S.me.id?'Keep shift':s.uid?'Cancel offer':'Delete shift'))}
+    c.append(r);
+    if(S.admin){const sg=suggest(s);c.append(h('h2',{style:'margin:14px 0 4px;font-size:15px'},'Best matches (availability and fairness)'));
+      if(!sg.length)c.append(h('p',{class:'mute'},'Nobody is available and under their maximum for this shift.'));
+      sg.forEach(x=>c.append(h('div',{class:'item'},h('div',{},h('b',{},x.m.name),h('div',{class:'mute'},x.note)),h('button',{class:'p',onclick:()=>assign(s,x.m)},'Assign'))))}
+    box.append(c)});
+  return box;
+}
+function availView(){
+  const a=S.av,dirty=()=>{S.avDirty=1};
+  const c=h('div',{class:'card'},h('h2',{},'My availability'),h('p',{class:'mute'},'Tap the times you can work and set how many shifts you want per week. You are set as '+S.me.emp_type+'.'));
+  const g=h('div',{class:'av'});g.append(h('span'));SL.forEach(s=>g.append(h('div',{class:'dh'},s[1])));
+  DN.forEach((n,d)=>{g.append(h('b',{},n));SL.forEach(s=>{const k=d+s[0],on=a.grid.includes(k);g.append(h('button',{class:on?'p':'',onclick:()=>{a.grid=on?a.grid.filter(x=>x!==k):[...a.grid,k];dirty();render()}},on?'✓':''))})});
+  c.append(g,h('p',{class:'mute'},'Morning: starts before 12:00 · Afternoon: 12:00–17:59 · Night: 18:00 or later'),
+    h('div',{class:'f2'},h('div',{},h('label',{class:'l'},'Min shifts / week'),h('input',{type:'number',min:'0',value:a.min,oninput:e=>{a.min=e.target.value;dirty()}})),
+      h('div',{},h('label',{class:'l'},'Max shifts / week'),h('input',{type:'number',min:'0',value:a.max,oninput:e=>{a.max=e.target.value;dirty()}}))),
+    h('button',{class:'p',onclick:async()=>{const mn=+a.min||0,mx=+a.max||0;if(mx&&mn>mx)return err('Min cannot be higher than max.');
+      await run(sb.from('availability').upsert({user_id:S.me.id,grid:a.grid,min_shifts:mn,max_shifts:mx,updated_at:new Date().toISOString()}));S.avDirty=0;S.info='Availability saved.';render()}},'Save availability'));
+  return c;
+}
+function requests(){
+  const c=h('div',{class:'card'},h('h2',{},'Pending requests'));if(!S.signups.length)c.append(h('p',{class:'mute'},'No pending requests.'));
+  S.signups.sort((a,b)=>a.at.localeCompare(b.at)).forEach(s=>c.append(h('div',{class:'item'},h('b',{},s.name),h('div',{class:'row'},
+    h('button',{class:'p',onclick:()=>run(sb.from('profiles').update({status:'approved'}).eq('id',s.id))},'Approve'),h('button',{class:'d',onclick:()=>run(sb.from('profiles').update({status:'rejected'}).eq('id',s.id))},'Decline')))));
+  return c;
+}
+function membersView(){
+  const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their minimum first.'));
+  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name+' ('+m.username+')'),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per week':'No availability yet')),
+    h('div',{class:'row'},h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))),
+      h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))))});
+  return c;
+}
+function render(){
+  const y=window.scrollY,root=h('div',{});
+  root.append(h('div',{class:'top'},h('h1',{},'Team Roster'),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:()=>{sb.auth.signOut();S.form={};S.tab='roster'}},'Sign out')):null));
+  if(S.msg)root.append(h('div',{class:'card bad'},S.msg));
+  if(S.info)root.append(h('div',{class:'card ok'},S.info));
+  if(!S.ready)root.append(h('p',{class:'mute'},'Loading…'));
+  else if(!S.session||S.recover)root.append(authView());
+  else if(!S.me)root.append(h('p',{class:'mute'},'Loading…'));
+  else if(S.me.status!=='approved')root.append(waitView());
+  else{const on=S.shifts.filter(s=>s.open).length,tabs=S.admin?[['roster','Roster'],['open','Open ('+on+')'],['req','Requests'+(S.signups.length?' ('+S.signups.length+')':'')],['mem','Members']]:[['roster','Roster'],['mine','My shifts'],['open','Open ('+on+')'],['av','Availability']];
+    if(!tabs.some(t=>t[0]===S.tab))S.tab='roster';const t=h('div',{class:'tabs'});tabs.forEach(([k,l])=>t.append(h('button',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;S.info='';render()}},l)));
+    root.append(t,({roster:()=>rosterView(false),mine:()=>rosterView(true),open:openView,av:availView,req:requests,mem:membersView})[S.tab]())}
+  $app.replaceChildren(root);window.scrollTo(0,y);
+}
+render();
+</script>
+</body>
+</html>

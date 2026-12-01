@@ -1,38 +1,54 @@
-# Team Roster – setup (about an hour)
+# Star Roster setup
 
-Needs: a free Supabase account, a Resend API key with a verified sending domain, and Cloudflare Pages / Netlify for hosting.
+This guide deploys the app for a small team. You need a Supabase project, a Resend API key and verified sender domain, and a Cloudflare Pages or Netlify site.
 
-## 1. Database
-1. Supabase > New project. Save the database password somewhere safe.
-2. SQL Editor > paste all of `schema.sql` > Run.
-3. Authentication > Providers > Email: turn ON "Confirm email". Set minimum password length to 12 (turn on leaked-password protection if your plan has it).
-4. Authentication > URL Configuration: set Site URL to your site address and add it to Redirect URLs.
+## 1. Database and Auth
 
-## 2. Functions (needs the Supabase CLI: `npm i -g supabase`)
-    supabase login
-    supabase link --project-ref YOUR-PROJECT-REF
-    supabase secrets set RESEND_API_KEY=re_xxx FROM_EMAIL="Roster <hello@yourdomain.com>" SITE_URL=https://your-site SITE_ORIGIN=https://your-site
-    supabase functions deploy login
-    supabase functions deploy notify-open-shift
-(Run these from this folder; the functions are already in `supabase/functions`.)
+1. Create a Supabase project and save its database password.
+2. In the Supabase SQL Editor, run all of [schema.sql](schema.sql).
+3. In Authentication settings, enable email confirmation and set the minimum password length to 12. Enable leaked-password protection if it is available on your plan.
+4. In Authentication > URL Configuration, set the Site URL to your production site and add the site URL to Redirect URLs.
+
+## 2. Edge Functions
+
+Install the Supabase CLI using the [official installation guide](https://supabase.com/docs/guides/local-development/cli/getting-started). The checked-in `supabase/config.jsonc` sets JWT verification off only for `login`; that function accepts a username before a user has a session. `notify-open-shift` keeps gateway JWT verification enabled and also checks the user's role and the shift's owner.
+
+Run these commands from this `roster-supabase` folder:
+
+```sh
+supabase login
+supabase link --project-ref YOUR-PROJECT-REF
+supabase secrets set RESEND_API_KEY=re_xxx 'FROM_EMAIL=Roster <hello@yourdomain.com>' SITE_URL=https://your-site.example SITE_ORIGIN=https://your-site.example
+supabase functions deploy login
+supabase functions deploy notify-open-shift
+```
+
+The current Supabase CLI asks you to confirm hosted changes. Check the target project before confirming each deployment or secrets update. Keep `SUPABASE_SERVICE_ROLE_KEY` in Supabase's server-side function environment only; never add it to the website.
 
 ## 3. Website
-1. In `index.html` replace SUPABASE_URL and SUPABASE_ANON_KEY (Project Settings > API). The anon key is meant to be public. NEVER put the service_role key in the site.
-2. Deploy `index.html` and `_headers` to Cloudflare Pages or Netlify. Add your domain, e.g. roster.yourdomain.com.
+
+1. In `index.html`, replace `SUPABASE_URL` and `SUPABASE_ANON_KEY` with the project URL and public anon key from Supabase Project Settings > API. The anon key is designed to be public; database policies protect the data.
+2. Deploy `index.html` and `_headers` to Cloudflare Pages or Netlify. Set the publish directory to this `roster-supabase` folder. Add your production domain, for example `roster.yourdomain.com`.
 
 ## 4. First admin
-Create your account on the site, confirm the email, then run in SQL Editor:
-    update public.profiles set role='admin', status='approved' where username='kkumar';
-(use the username shown on your "Waiting for approval" screen). Sign in again.
 
-## 5. Security tests (do these before sharing the link)
-- Sign up a second test account. It must see only "Waiting for approval", never any shifts.
-- In that test account's browser console run `await sb.from('shifts').select('*')` – it must return an empty list.
-- As that test member, try `await sb.from('profiles').update({role:'admin'}).eq('id','<its own id>')` – it must change nothing.
-- A member must not be able to see other people's availability, or add/edit/delete shifts.
-- Try 10 wrong passwords – Supabase should start rate limiting.
+Create an account on the site and confirm its email. In the SQL Editor, approve that account as the first admin, using the username shown on the waiting screen:
+
+```sql
+update public.profiles
+set role = 'admin', status = 'approved'
+where username = 'kkumar';
+```
+
+Replace `kkumar` with your actual username, then sign in again.
+
+## 5. Security checks
+
+Before sharing the site, follow [SECURITY_CHECKS.md](SECURITY_CHECKS.md) with separate pending, approved-member, and admin accounts. These checks exercise the database policies as well as the visible screens.
 
 ## Notes
-- Passwords are hashed and managed by Supabase Auth; the site never stores them.
-- Username login goes through the `login` function so emails are never exposed.
-- Rotate keys immediately if the service_role key or Resend key ever leaks.
+
+- Supabase Auth stores and verifies passwords; this site never stores password values.
+- Username sign-in looks up the matching email inside the `login` Edge Function; profile rows do not include email addresses.
+- Open-shift notices use Resend idempotency keys. Repeated requests for the same shift and batch reuse the same key, so Resend suppresses duplicates within its documented 24-hour retention window. A new request after that window can send again.
+- Rotate the Supabase service-role key or Resend key immediately if either is exposed.

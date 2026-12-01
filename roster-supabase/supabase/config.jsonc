@@ -1,0 +1,12 @@
+{
+  "$schema": "https://supabase.com/schemas/config.json",
+  "project_id": "star-roster",
+  "functions": {
+    "login": {
+      "verify_jwt": false
+    },
+    "notify-open-shift": {
+      "verify_jwt": true
+    }
+  }
+}

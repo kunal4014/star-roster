@@ -348,7 +348,7 @@ function rosterGeneratorCard(calendarDate){
   const first=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),1),daysInMonth=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,0).getDate();
   const card=h('div',{class:'card'},
     h('h2',{},'Generate monthly roster · '+monthLabel),
-    h('p',{class:'mute'},'Set the number of people needed on each shift for every date. Hobart times are fixed. Set an ERT start/end time and headcount on dates that need ERT coverage. Generating adds missing shift slots, then assigns available staff. Existing shifts are kept.'),
+    h('p',{class:'mute'},'Set the number of people needed on each shift for every date. Hobart times are fixed. Set an ERT start/end time and headcount on dates that need ERT coverage. Assignments follow saved availability, prioritize Permanent staff up to their minimum, respect monthly maximums, and schedule each person at most once per day. Existing shifts are kept; unmatched slots stay open.'),
     h('p',{class:'mute'},'Hobart defaults to 5 people on each shift per day. ERT defaults to 0. Change any date’s numbers before generating; unmet slots stay open.'),
     h('div',{class:'roster-plan-header'},['Date','Early','Late','Night','ERT start','ERT end','ERT people'].map(x=>h('b',{},x))));
   for(let day=1;day<=daysInMonth;day++){

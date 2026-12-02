@@ -11,7 +11,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0e1b25;--card:#172a38;--ink:#e8f1f5;--mute:#9bb0bd;--line:#2b4352;--acc:#55b3d3;--accink:#082738;--soft:#1d3745;--warn:#f09582;--shadow:0 12px 30px rgba(0,0,0,.22);--navy:#092f4b;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 15% -10%,rgba(95,177,209,.16),transparent 34%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1120px;margin:0 auto;padding:26px 20px 56px}
+main{max-width:1360px;margin:0 auto;padding:26px 20px 56px}
 h1{font-size:clamp(22px,3vw,29px);line-height:1.15;letter-spacing:-.035em;margin:0;color:var(--navy)}
 @media (prefers-color-scheme:dark){h1{color:var(--ink)}}
 h2{font-size:18px;letter-spacing:-.015em;margin:0 0 12px}
@@ -55,6 +55,47 @@ label.l{font-size:13px;color:var(--mute);font-weight:650}
 @media(max-width:620px){main{padding:14px 12px 36px}.top{padding:12px;border-radius:16px;gap:10px}.brand{gap:11px}.brand-logo{width:125px;height:58px;padding:5px 7px}.brand-copy p{font-size:12px}.brand-kicker{font-size:10px}.card{padding:16px;border-radius:15px}.grid{gap:3px}.cell{min-height:62px;padding:4px;font-size:10px}.cell span{padding:2px}.shift{align-items:flex-start;flex-wrap:wrap}.shift>span:last-child{margin-left:auto}.f2{gap:8px}}
 @media(max-width:390px){.brand{flex:1 1 100%}.top>.row{margin-left:auto}.brand-copy p{max-width:165px}.tabs{gap:3px;padding:4px}.tabs button{padding:9px 10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Roster readability */
+main{max-width:1360px}
+.calendar-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.staff-legend{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
+.legend-person{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;font-weight:650}
+.legend-dot{width:10px;height:10px;border-radius:50%;background:var(--person-accent);flex:0 0 auto}
+.team-summary{color:var(--mute);font-size:13px;font-weight:650}
+.week-day{padding:14px 0;border-top:1px solid var(--line)}
+.week-day:first-of-type{border-top:0}
+.week-day-head{display:flex;align-items:baseline;gap:9px;margin-bottom:10px}
+.week-day-head b{font-size:16px}
+.week-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team-lane{min-width:0;border:1px solid var(--line);border-radius:13px;padding:10px}
+.team-lane.hobart{background:color-mix(in srgb,#dbeafe 34%,var(--card))}
+.team-lane.ert{background:color-mix(in srgb,#ede9fe 34%,var(--card))}
+.team-lane-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:13px;font-weight:800}
+.team-tag{display:inline-flex;align-items:center;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:800;line-height:1.5;white-space:nowrap}
+.team-tag.hobart{background:#dbeafe;color:#173b70}
+.team-tag.ert{background:#ede9fe;color:#4c1d95}
+.shift{justify-content:flex-start;align-items:center;min-width:0;background:var(--person-bg,var(--soft));color:var(--person-ink,var(--ink));border:1px solid color-mix(in srgb,var(--person-accent,var(--acc)) 35%,var(--line));border-left:4px solid var(--person-accent,var(--acc));gap:9px}
+.shift-main{display:flex;align-items:center;gap:6px;flex:1;min-width:0;flex-wrap:wrap}
+.shift-main b{overflow-wrap:anywhere}
+.shift-time{font-weight:750;white-space:nowrap}
+.shift-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.shift-actions button{background:var(--card);color:var(--ink)}
+.shift.me{background:var(--person-bg,var(--soft));color:var(--person-ink,var(--ink));border-color:color-mix(in srgb,var(--person-accent,var(--acc)) 35%,var(--line));border-left-color:var(--person-accent,var(--acc))}
+.calendar-scroll{overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:6px;min-width:900px}
+.cell{min-height:142px;overflow:visible;padding:7px}
+.cell-date{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cell-date i{font-size:14px;margin:0}
+.cell-count{font-size:9px;color:var(--mute);font-weight:750;white-space:nowrap}
+.cell-events{display:grid;gap:4px;margin-top:7px}
+.shift-chip{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 5px;border-radius:6px;border:1px solid color-mix(in srgb,var(--person-accent,var(--acc)) 34%,transparent);border-left:3px solid var(--person-accent,var(--acc));background:var(--person-bg,var(--soft));color:var(--person-ink,var(--ink));font-size:10px;line-height:1.25;overflow:hidden;white-space:nowrap}
+.shift-chip-time{font-weight:800;flex:0 0 auto}
+.shift-chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.more-shifts{padding:2px 4px;color:var(--mute);font-size:10px;font-weight:750}
+.month-details{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:700px){.week-teams{grid-template-columns:1fr}.team-lane{padding:8px}.shift{align-items:flex-start;flex-wrap:wrap}.shift-actions{margin-left:auto}.cell{min-height:125px}}
+
 </style>
 </head>
 <body>
@@ -150,14 +191,18 @@ function waitView(){
 
 /* ---------- fairness ---------- */
 const offer=id=>{const s=S.shifts.find(x=>x.id===id);return s&&s.open?{by:s.by,name:s.byName}:null};
-function weekCount(uid,date){const w=iso(mon(D(date)));return S.shifts.filter(x=>x.uid===uid&&iso(mon(D(x.date)))===w).length}
+function monthCount(uid,date){const mo=date.slice(0,7);return S.shifts.filter(x=>x.uid===uid&&x.date.slice(0,7)===mo).length}
+const STAFF_PALETTE=[['#dbeafe','#123c72','#2563eb'],['#dcfce7','#14532d','#16a34a'],['#fef3c7','#713f12','#d97706'],['#fce7f3','#831843','#db2777'],['#ede9fe','#4c1d95','#7c3aed'],['#ffedd5','#7c2d12','#ea580c'],['#cffafe','#164e63','#0891b2'],['#fee2e2','#7f1d1d','#dc2626'],['#ecfccb','#365314','#65a30d'],['#e0e7ff','#312e81','#4f46e5'],['#fae8ff','#701a75','#c026d3'],['#ccfbf1','#134e4a','#0f766e']];
+function memberColor(uid){const ordered=[...S.members].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),i=ordered.findIndex(m=>m.id===uid);return i<0?null:STAFF_PALETTE[i%STAFF_PALETTE.length]}
+function memberStyle(uid){const c=memberColor(uid);return c?'--person-bg:'+c[0]+';--person-ink:'+c[1]+';--person-accent:'+c[2]:''}
+function staffLegend(mine){const list=mine?[S.members.find(m=>m.id===S.me.id)].filter(Boolean):[...S.members].sort((a,b)=>a.name.localeCompare(b.name));return h('div',{class:'staff-legend'},list.map(m=>h('span',{class:'legend-person',style:memberStyle(m.id)},h('i',{class:'legend-dot'}),m.name)))}
 function suggest(s){
   const key=((D(s.date).getDay()+6)%7)+slotOf(s.start);
   return S.members.filter(m=>m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
     const a=S.avail[m.id];if(!a||!a.grid.includes(key))return null;
-    const n=weekCount(m.id,s.date),mx=+a.max||0,mn=+a.min||0;if(mx&&n>=mx)return null;
+    const n=monthCount(m.id,s.date),mx=+a.max||0,mn=+a.min||0;if(mx&&n>=mx)return null;
     const perm=m.type==='Permanent',cl=S.claims.some(x=>x.sid===s.id&&x.uid===m.id);
-    return{m,score:n/(mx||5)-(n<mn?1:0)-(perm?0.1:0)-(cl?0.3:0),note:(perm?'Permanent':'Casual')+' · '+n+(mx?'/'+mx:'')+' shifts that week'+(n<mn?' (below min '+mn+')':'')+(cl?' · volunteered':'')};
+    return{m,score:n/(mx||5)-(n<mn?1:0)-(perm?0.1:0)-(cl?0.3:0),note:(perm?'Permanent':'Casual')+' · '+n+(mx?'/'+mx:'')+' shifts this month'+(n<mn?' (below min '+mn+')':'')+(cl?' · volunteered':'')};
   }).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,5);
 }
 async function notify(id){const {data,error}=await sb.functions.invoke('notify-open-shift',{body:{shift_id:id}});
@@ -167,25 +212,57 @@ const assign=(s,m)=>run((async()=>{const r=await sb.from('shifts').update({user_
 
 /* ---------- views ---------- */
 function rosterView(mine){
-  const wk=S.mode==='week',c=S.cur,box=h('div',{});
-  const start=wk?mon(c):mon(new Date(c.getFullYear(),c.getMonth(),1));
+  const wk=S.mode==='week',c=S.cur,box=h('div',{}),start=wk?mon(c):mon(new Date(c.getFullYear(),c.getMonth(),1));
   const lab=wk?fmt(start,{day:'numeric',month:'short'})+' – '+fmt(add(start,6),{day:'numeric',month:'short',year:'numeric'}):fmt(c,{month:'long',year:'numeric'});
   const step=n=>{S.cur=wk?add(c,7*n):new Date(c.getFullYear(),c.getMonth()+n,1);render()};
-  box.append(h('div',{class:'row',style:'margin-bottom:10px'},h('button',{class:wk?'p':'',onclick:()=>{S.mode='week';render()}},'Week'),h('button',{class:wk?'':'p',onclick:()=>{S.mode='month';render()}},'Month'),
-    h('span',{class:'sp'}),h('button',{onclick:()=>step(-1)},'‹'),h('button',{onclick:()=>{S.cur=new Date();render()}},'Today'),h('button',{onclick:()=>step(1)},'›')));
   const all=mine?S.shifts.filter(s=>s.uid===S.me.id):S.shifts,by={};
   all.forEach(s=>{(by[s.date]=by[s.date]||[]).push(s)});Object.values(by).forEach(a=>a.sort((x,y)=>x.start.localeCompare(y.start)));
-  const sh=s=>{const me=s.uid===S.me.id;return h('div',{class:'shift'+(me?' me':'')},h('span',{},h('b',{},s.who||'Open'),' · '+[s.team,s.role].filter(Boolean).join(' · ')),
-    h('span',{},s.start+'–'+s.end,s.open?' · open':'',me&&!s.open?h('button',{onclick:()=>{if(confirm('Offer this shift to everyone?'))offload(s)}},'Offload'):null,
-      S.admin?h('button',{class:'d',onclick:()=>run(sb.from('shifts').delete().eq('id',s.id))},'×'):null))};
-  const card=h('div',{class:'card'},h('h2',{},lab)),today=iso(new Date());
-  if(wk)for(let i=0;i<7;i++){const d=add(start,i),l=by[iso(d)]||[];card.append(h('div',{class:'day'},h('b',{class:iso(d)===today?'t':''},DN[i]+' '+d.getDate()),l.length?l.map(sh):h('div',{class:'mute'},mine?'Not rostered':'No shifts')))}
-  else{const g=h('div',{class:'grid'});DN.forEach(n=>g.append(h('div',{class:'dh'},n.slice(0,2))));
-    for(let i=0;i<42;i++){const d=add(start,i);if(i>=35&&d.getMonth()!==c.getMonth())break;const l=by[iso(d)]||[];
-      g.append(h('div',{class:'cell'+(d.getMonth()!==c.getMonth()?' o':'')+(iso(d)===today?' td':'')},h('i',{},d.getDate()),l.slice(0,3).map(s=>h('span',{class:s.uid===S.me.id?'me':''},s.team[0]+' '+(s.who||'Open'))),l.length>3?h('span',{},'+'+(l.length-3)):null))}
-    card.append(g);const list=all.filter(s=>s.date.slice(0,7)===iso(c).slice(0,7)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-    if(list.length){card.append(h('h2',{style:'margin-top:14px'},'Shifts this month'));list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric'})),sh(s))))}}
-  box.append(card);
+  const controls=h('div',{class:'calendar-controls'},h('button',{class:wk?'p':'',onclick:()=>{S.mode='week';render()}},'Week'),h('button',{class:wk?'':'p',onclick:()=>{S.mode='month';render()}},'Month'),h('span',{class:'sp'}),h('button',{onclick:()=>step(-1)},'‹'),h('button',{onclick:()=>{S.cur=new Date();render()}},'Today'),h('button',{onclick:()=>step(1)},'›'));
+  const counts={Hobart:all.filter(s=>s.team==='Hobart').length,ERT:all.filter(s=>s.team==='ERT').length};
+  const summary=h('div',{class:'team-summary'},'Hobart '+counts.Hobart+' shifts · ERT '+counts.ERT+' shifts');
+  const toolbar=h('div',{class:'row',style:'margin-bottom:10px'},h('h2',{},lab),h('span',{class:'sp'}),summary);
+  const shiftRow=s=>{
+    const teamClass=s.team==='ERT'?'ert':'hobart';
+    return h('div',{class:'shift'+(s.uid===S.me.id?' me':''),style:memberStyle(s.uid)},
+      h('span',{class:'shift-main'},h('b',{},s.who||'Unassigned'),h('span',{class:'team-tag '+teamClass},s.team),s.role?' · '+s.role:'',s.open?h('span',{class:'team-tag'},'Open'):null),
+      h('span',{class:'shift-time'},s.start+'–'+s.end),
+      h('span',{class:'shift-actions'},s.uid===S.me.id&&!s.open?h('button',{onclick:()=>{if(confirm('Offer this shift to everyone?'))offload(s)}},'Offload'):null,
+        S.admin?h('button',{class:'d',onclick:()=>run(sb.from('shifts').delete().eq('id',s.id))},'×'):null));
+  };
+  const card=h('div',{class:'card calendar-card'},toolbar,staffLegend(mine));
+  if(wk){
+    for(let i=0;i<7;i++){
+      const d=add(start,i),date=iso(d),items=by[date]||[],day=h('section',{class:'week-day'});
+      day.append(h('div',{class:'week-day-head'},h('b',{class:date===iso(new Date())?'t':''},fmt(d,{weekday:'long',day:'numeric',month:'short'})),h('span',{class:'mute'},items.length+' shifts')));
+      const lanes=h('div',{class:'week-teams'});
+      ['Hobart','ERT'].forEach(team=>{
+        const teamItems=items.filter(s=>s.team===team);
+        const lane=h('div',{class:'team-lane '+(team==='ERT'?'ert':'hobart')},h('div',{class:'team-lane-head'},h('span',{},team),h('span',{class:'mute'},teamItems.length)));
+        if(teamItems.length)teamItems.forEach(s=>lane.append(shiftRow(s)));
+        else lane.append(h('div',{class:'mute'},mine?'No shifts':'No shifts scheduled'));
+        lanes.append(lane);
+      });
+      day.append(lanes);card.append(day);
+    }
+  }else{
+    const days=h('div',{class:'calendar-scroll'}),g=h('div',{class:'calendar-grid'}),thisMonth=iso(c).slice(0,7);
+    DN.forEach(n=>g.append(h('div',{class:'dh'},n)));
+    for(let i=0;i<42;i++){
+      const d=add(start,i);if(i>=35&&d.getMonth()!==c.getMonth())break;
+      const date=iso(d),items=by[date]||[],hob=items.filter(s=>s.team==='Hobart').length,ert=items.filter(s=>s.team==='ERT').length;
+      const cell=h('div',{class:'cell'+(d.getMonth()!==c.getMonth()?' o':'')+(date===iso(new Date())?' td':'')});
+      cell.append(h('div',{class:'cell-date'},h('i',{},d.getDate()),items.length?h('span',{class:'cell-count'},'H '+hob+' · E '+ert):null));
+      const events=h('div',{class:'cell-events'});
+      items.slice(0,5).forEach(s=>events.append(h('div',{class:'shift-chip',style:memberStyle(s.uid),title:label(s)},h('span',{class:'team-tag '+(s.team==='ERT'?'ert':'hobart')},s.team==='ERT'?'E':'H'),h('span',{class:'shift-chip-time'},s.start),h('span',{class:'shift-chip-name'},s.who||'Open'))));
+      if(items.length>5)events.append(h('div',{class:'more-shifts'},'+'+(items.length-5)+' more — details below'));
+      if(items.length)cell.append(events);g.append(cell);
+    }
+    days.append(g);card.append(days);
+    const list=all.filter(s=>s.date.slice(0,7)===thisMonth).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    if(list.length){card.append(h('div',{class:'month-details'},h('h2',{},'All shifts this month')));
+      list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})),shiftRow(s))))}
+  }
+  box.append(controls,card);
   if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
     inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),inp('date','','date'),
     (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},inp('start','','time'),inp('end','','time')),inp('role','Note (optional)'),
@@ -215,12 +292,12 @@ function openView(){
 }
 function availView(){
   const a=S.av,dirty=()=>{S.avDirty=1};
-  const c=h('div',{class:'card'},h('h2',{},'My availability'),h('p',{class:'mute'},'Tap the times you can work and set how many shifts you want per week. You are set as '+S.me.emp_type+'.'));
+  const c=h('div',{class:'card'},h('h2',{},'My availability'),h('p',{class:'mute'},'Choose the shifts you can work and set your monthly minimum and maximum. You are set as '+S.me.emp_type+'.'));
   const g=h('div',{class:'av'});g.append(h('span'));SL.forEach(s=>g.append(h('div',{class:'dh'},s[1])));
   DN.forEach((n,d)=>{g.append(h('b',{},n));SL.forEach(s=>{const k=d+s[0],on=a.grid.includes(k);g.append(h('button',{class:on?'p':'',onclick:()=>{a.grid=on?a.grid.filter(x=>x!==k):[...a.grid,k];dirty();render()}},on?'✓':''))})});
-  c.append(g,h('p',{class:'mute'},'Morning: starts before 12:00 · Afternoon: 12:00–17:59 · Night: 18:00 or later'),
-    h('div',{class:'f2'},h('div',{},h('label',{class:'l'},'Min shifts / week'),h('input',{type:'number',min:'0',value:a.min,oninput:e=>{a.min=e.target.value;dirty()}})),
-      h('div',{},h('label',{class:'l'},'Max shifts / week'),h('input',{type:'number',min:'0',value:a.max,oninput:e=>{a.max=e.target.value;dirty()}}))),
+  c.append(g,h('p',{class:'mute'},'Mark any days and times you can work. The legend above the roster shows each person’s color.'),
+    h('div',{class:'f2'},h('div',{},h('label',{class:'l'},'Min shifts / month'),h('input',{type:'number',min:'0',value:a.min,oninput:e=>{a.min=e.target.value;dirty()}})),
+      h('div',{},h('label',{class:'l'},'Max shifts / month'),h('input',{type:'number',min:'0',value:a.max,oninput:e=>{a.max=e.target.value;dirty()}}))),
     h('button',{class:'p',onclick:async()=>{const mn=+a.min||0,mx=+a.max||0;if(mx&&mn>mx)return err('Min cannot be higher than max.');
       await run(sb.from('availability').upsert({user_id:S.me.id,grid:a.grid,min_shifts:mn,max_shifts:mx,updated_at:new Date().toISOString()}));S.avDirty=0;S.info='Availability saved.';render()}},'Save availability'));
   return c;
@@ -233,7 +310,7 @@ function requests(){
 }
 function membersView(){
   const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their minimum first.'));
-  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name+' ('+m.username+')'),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per week':'No availability yet')),
+  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name+' ('+m.username+')'),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
     h('div',{class:'row'},h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))),
       h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))))});
   return c;
@@ -247,7 +324,7 @@ function render(){
   else if(!S.session||S.recover)root.append(authView());
   else if(!S.me)root.append(h('p',{class:'mute'},'Loading…'));
   else if(S.me.status!=='approved')root.append(waitView());
-  else{const on=S.shifts.filter(s=>s.open).length,tabs=S.admin?[['roster','Roster'],['open','Open ('+on+')'],['req','Requests'+(S.signups.length?' ('+S.signups.length+')':'')],['mem','Members']]:[['roster','Roster'],['mine','My shifts'],['open','Open ('+on+')'],['av','Availability']];
+  else{const on=S.shifts.filter(s=>s.open).length,tabs=S.admin?[['roster','Roster'],['open','Open ('+on+')'],['req','Requests'+(S.signups.length?' ('+S.signups.length+')':'')],['mem','Members'],['av','My availability']]:[['roster','Roster'],['mine','My shifts'],['open','Open ('+on+')'],['av','Availability']];
     if(!tabs.some(t=>t[0]===S.tab))S.tab='roster';const t=h('div',{class:'tabs'});tabs.forEach(([k,l])=>t.append(h('button',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;S.info='';render()}},l)));
     root.append(t,({roster:()=>rosterView(false),mine:()=>rosterView(true),open:openView,av:availView,req:requests,mem:membersView})[S.tab]())}
   $app.replaceChildren(root);window.scrollTo(0,y);

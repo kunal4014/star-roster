@@ -6,6 +6,7 @@ create table public.profiles(
   role text not null default 'member' check (role in ('member','admin')),
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   emp_type text not null default 'Casual' check (emp_type in ('Casual','Permanent')),
+  team text check (team in ('Hobart','ERT')),
   created_at timestamptz not null default now());
 
 create table public.shifts(
@@ -74,7 +75,9 @@ create policy "admin manages shifts" on shifts for all to authenticated using (i
 
 create policy "approved read claims" on claims for select to authenticated using (is_approved());
 create policy "claim an open shift as yourself" on claims for insert to authenticated
-  with check (user_id=auth.uid() and is_approved() and exists(select 1 from shifts where id=shift_id and open));
+  with check (user_id=auth.uid() and is_approved() and exists(
+    select 1 from shifts s join profiles p on p.id=auth.uid()
+    where s.id=claims.shift_id and s.open and p.team=s.team));
 create policy "withdraw own claim or admin" on claims for delete to authenticated using (user_id=auth.uid() or is_admin());
 
 create policy "read own availability or admin" on availability for select to authenticated using (user_id=auth.uid() or is_admin());

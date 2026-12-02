@@ -301,7 +301,7 @@ async function autoRoster(month,created=0,overTarget=[]) {
   });
   const canTake=(m,s)=>{
     const a=S.avail[m.id],count=counts.get(m.id)||0,max=+(a&&a.max)||0;
-    return !!a&&a.grid.includes(s.date+'-'+slotOf(s.start))&&!(days.get(m.id)||new Set()).has(s.date)&&(!max||count<max);
+    return m.team===s.team&&!!a&&a.grid.includes(s.date+'-'+slotOf(s.start))&&!(days.get(m.id)||new Set()).has(s.date)&&(!max||count<max);
   };
   slots.sort((a,b)=>{
     const room=s=>S.members.filter(m=>canTake(m,s)).length;

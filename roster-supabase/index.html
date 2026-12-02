@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Team Roster</title>
+<title>Parabellum International · Team Roster</title>
 <style>
 :root{--bg:#f1f6f9;--card:#fff;--ink:#102e46;--mute:#65798a;--line:#dbe6ec;--acc:#0b6388;--accink:#fff;--soft:#e8f3f7;--warn:#a8443b;--shadow:0 12px 30px rgba(13,52,77,.08);--navy:#092f4b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1b25;--card:#172a38;--ink:#e8f1f5;--mute:#9bb0bd;--line:#2b4352;--acc:#55b3d3;--accink:#082738;--soft:#1d3745;--warn:#f09582;--shadow:0 12px 30px rgba(0,0,0,.22);--navy:#092f4b;color-scheme:dark}}
@@ -240,7 +240,7 @@ function membersView(){
 }
 function render(){
   const y=window.scrollY,root=h('div',{});
-  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Abelum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'Hobart and ERT, in one place'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:()=>{sb.auth.signOut();S.form={};S.tab='roster'}},'Sign out')):null));
+  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Parabellum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'Hobart and ERT, in one place'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:()=>{sb.auth.signOut();S.form={};S.tab='roster'}},'Sign out')):null));
   if(S.msg)root.append(h('div',{class:'card bad'},S.msg));
   if(S.info)root.append(h('div',{class:'card ok'},S.info));
   if(!S.ready)root.append(h('p',{class:'mute'},'Loading…'));

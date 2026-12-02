@@ -114,6 +114,58 @@ main{max-width:1360px}
 .availability-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .availability-grid .av-slot{height:32px;padding:0;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:800;background:var(--bg);color:var(--mute)}
 .availability-grid .av-slot.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+/* Team colors stay consistent in every roster view. */
+.team-legend-hobart{--team-bg:#dbeafe;--team-ink:#173b70;--team-accent:#2563eb}
+.team-legend-ert{--team-bg:#ede9fe;--team-ink:#4c1d95;--team-accent:#7c3aed}
+.legend-person.team-legend{background:var(--team-bg);color:var(--team-ink);border-color:color-mix(in srgb,var(--team-accent) 28%,var(--line))}
+.legend-person.team-legend .legend-dot{background:var(--team-accent)}
+.shift.team-hobart,.shift.me.team-hobart{--person-bg:#dbeafe;--person-ink:#173b70;--person-accent:#2563eb}
+.shift.team-ert,.shift.me.team-ert{--person-bg:#ede9fe;--person-ink:#4c1d95;--person-accent:#7c3aed}
+.shift-chip.team-hobart{--person-bg:#dbeafe;--person-ink:#173b70;--person-accent:#2563eb}
+.shift-chip.team-ert{--person-bg:#ede9fe;--person-ink:#4c1d95;--person-accent:#7c3aed}
+.month-mobile{display:none}
+.availability-weekday{display:none}
+@media(max-width:700px){
+  main{padding:12px 10px 30px}
+  .top{align-items:flex-start}
+  .brand{width:100%}
+  .brand-logo{width:108px;height:54px}
+  .brand-copy p{font-size:13px}
+  .card{padding:14px}
+  .calendar-controls{gap:6px}
+  .calendar-controls button{min-height:44px;padding:9px 12px}
+  .calendar-card>.row{align-items:flex-start;flex-wrap:wrap}
+  .calendar-card>.row h2{width:100%;margin-bottom:0}
+  .calendar-card>.row .team-summary{width:100%}
+  .calendar-scroll,.month-details{display:none}
+  .month-mobile{display:block}
+  .month-mobile-day{padding:12px 0;border-top:1px solid var(--line)}
+  .month-mobile-day:first-child{border-top:0}
+  .month-mobile-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  .month-mobile-head b{font-size:15px}
+  .month-mobile-lanes{display:grid;gap:8px}
+  .month-mobile .team-lane{padding:8px}
+  .shift{font-size:14px}
+  .shift-actions button{min-height:40px}
+  .availability-grid-scroll{overflow:visible}
+  .availability-grid{grid-template-columns:minmax(0,1fr);min-width:0;gap:6px}
+  .availability-grid>.dh{display:none}
+  .availability-cell{display:grid;grid-template-columns:minmax(100px,1fr) minmax(150px,1.2fr);align-items:center;gap:8px;min-height:60px;padding:8px 10px}
+  .availability-cell.out{display:none}
+  .availability-date{margin:0}
+  .availability-weekday{display:inline;color:var(--mute);font-weight:600;margin-left:5px}
+  .availability-slots{gap:6px}
+  .availability-grid .av-slot{height:42px;font-size:13px}
+  .availability-monthbar{gap:6px}
+  .availability-monthbar button{min-height:42px;padding:8px 10px}
+  .tabs{position:sticky;top:0;z-index:5}
+  .tabs button{min-height:42px}
+  .item{align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:390px){
+  .availability-cell{grid-template-columns:minmax(88px,1fr) minmax(138px,1.25fr);padding:7px}
+  .availability-monthbar h3{width:100%;order:-1}
+}
 
 </style>
 </head>
@@ -228,7 +280,7 @@ function monthCount(uid,date){const mo=date.slice(0,7);return S.shifts.filter(x=
 const STAFF_PALETTE=[['#dbeafe','#123c72','#2563eb'],['#dcfce7','#14532d','#16a34a'],['#fef3c7','#713f12','#d97706'],['#fce7f3','#831843','#db2777'],['#ede9fe','#4c1d95','#7c3aed'],['#ffedd5','#7c2d12','#ea580c'],['#cffafe','#164e63','#0891b2'],['#fee2e2','#7f1d1d','#dc2626'],['#ecfccb','#365314','#65a30d'],['#e0e7ff','#312e81','#4f46e5'],['#fae8ff','#701a75','#c026d3'],['#ccfbf1','#134e4a','#0f766e']];
 function memberColor(uid){const ordered=[...S.members].sort((a,b)=>a.id.localeCompare(b.id)),assigned={},used=new Set();ordered.forEach(m=>{let hash=0;for(let i=0;i<m.id.length;i++)hash=(hash*31+m.id.charCodeAt(i))>>>0;let ix=hash%STAFF_PALETTE.length;while(used.has(ix))ix=(ix+1)%STAFF_PALETTE.length;used.add(ix);assigned[m.id]=STAFF_PALETTE[ix]});return assigned[uid]||null}
 function memberStyle(uid){const c=memberColor(uid);return c?'--person-bg:'+c[0]+';--person-ink:'+c[1]+';--person-accent:'+c[2]:''}
-function staffLegend(mine){const list=mine?[S.members.find(m=>m.id===S.me.id)].filter(Boolean):[...S.members].sort((a,b)=>a.name.localeCompare(b.name));return h('div',{class:'staff-legend'},list.map(m=>h('span',{class:'legend-person',style:memberStyle(m.id)},h('i',{class:'legend-dot'}),m.name)))}
+function staffLegend(){return h('div',{class:'staff-legend'},[['Hobart','hobart'],['ERT','ert']].map(([name,team])=>h('span',{class:'legend-person team-legend team-legend-'+team},h('i',{class:'legend-dot'}),name)))}
 function suggest(s){
   const key=s.date+'-'+slotOf(s.start);
   return S.members.filter(m=>m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
@@ -256,13 +308,13 @@ function rosterView(mine){
   const toolbar=h('div',{class:'row',style:'margin-bottom:10px'},h('h2',{},lab),h('span',{class:'sp'}),summary);
   const shiftRow=s=>{
     const teamClass=s.team==='ERT'?'ert':'hobart';
-    return h('div',{class:'shift'+(s.uid===S.me.id?' me':''),style:memberStyle(s.uid)},
+    return h('div',{class:'shift'+(s.uid===S.me.id?' me':'')+' team-'+(s.team==='ERT'?'ert':'hobart')},
       h('span',{class:'shift-main'},h('b',{},s.who||'Unassigned'),h('span',{class:'team-tag '+teamClass},s.team),s.role?' · '+s.role:'',s.open?h('span',{class:'team-tag'},'Open'):null),
       h('span',{class:'shift-time'},s.start+'–'+s.end),
       h('span',{class:'shift-actions'},s.uid===S.me.id&&!s.open?h('button',{onclick:()=>{if(confirm('Offer this shift to everyone?'))offload(s)}},'Offload'):null,
         S.admin?h('button',{class:'d',onclick:()=>run(sb.from('shifts').delete().eq('id',s.id))},'×'):null));
   };
-  const card=h('div',{class:'card calendar-card'},toolbar,staffLegend(mine));
+  const card=h('div',{class:'card calendar-card'},toolbar,staffLegend());
   if(wk){
     for(let i=0;i<7;i++){
       const d=add(start,i),date=iso(d),items=by[date]||[],day=h('section',{class:'week-day'});
@@ -291,6 +343,10 @@ function rosterView(mine){
       if(items.length)cell.append(events);g.append(cell);
     }
     days.append(g);card.append(days);
+    const mobile=h('div',{class:'month-mobile'}),mobileList=all.filter(s=>s.date.slice(0,7)===thisMonth).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    if(!mobileList.length)mobile.append(h('p',{class:'mute'},'No shifts scheduled this month.'));
+    else{const dates=[...new Set(mobileList.map(s=>s.date))];dates.forEach(date=>{const items=mobileList.filter(s=>s.date===date),day=h('section',{class:'month-mobile-day'});day.append(h('div',{class:'month-mobile-head'},h('b',{},fmt(D(date),{weekday:'long',day:'numeric',month:'short'})),h('span',{class:'mute'},items.length+' shifts')));const lanes=h('div',{class:'month-mobile-lanes'});['Hobart','ERT'].forEach(team=>{const teamItems=items.filter(s=>s.team===team);if(!teamItems.length)return;const lane=h('div',{class:'team-lane '+(team==='ERT'?'ert':'hobart')},h('div',{class:'team-lane-head'},h('span',{},team),h('span',{class:'mute'},teamItems.length)));teamItems.forEach(s=>lane.append(shiftRow(s)));lanes.append(lane)});day.append(lanes);mobile.append(day)})}
+    card.append(mobile);
     const list=all.filter(s=>s.date.slice(0,7)===thisMonth).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
     if(list.length){card.append(h('div',{class:'month-details'},h('h2',{},'All shifts this month')));
       list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})),shiftRow(s))))}
@@ -338,7 +394,7 @@ function availView(){
   for(let i=0;i<42;i++){
     const d=add(start,i),inside=d.getMonth()===first.getMonth()&&d.getFullYear()===first.getFullYear();
     if(i>=35&&!inside)break;
-    const day=h('div',{class:'availability-cell'+(inside?'':' out')},h('div',{class:'availability-date'},d.getDate()));
+    const day=h('div',{class:'availability-cell'+(inside?'':' out')},h('div',{class:'availability-date'},d.getDate(),h('span',{class:'availability-weekday'},fmt(d,{weekday:'short'}))));
     if(inside){
       const slots=h('div',{class:'availability-slots'});
       SL.forEach(([code,name])=>{
@@ -377,7 +433,7 @@ function membersView(){
 }
 function render(){
   const y=window.scrollY,root=h('div',{});
-  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Parabellum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'South Australia Roster'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:()=>{sb.auth.signOut();S.form={};S.tab='roster'}},'Sign out')):null));
+  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Parabellum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'Hobart and ERT roster'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:async()=>{const {error}=await sb.auth.signOut();if(error){S.msg='Could not sign out. Please try again.';return render()}S.session=null;S.me=null;S.admin=false;S.ready=true;S.auth='login';S.recover=false;S.form={};S.msg='';S.info='';S.tab='roster';render()}},'Sign out')):null));
   if(S.msg)root.append(h('div',{class:'card bad'},S.msg));
   if(S.info)root.append(h('div',{class:'card ok'},S.info));
   if(!S.ready)root.append(h('p',{class:'mute'},'Loading…'));

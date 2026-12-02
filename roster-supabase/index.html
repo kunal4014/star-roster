@@ -135,7 +135,7 @@ const F=k=>S.form[k]||'',slotOf=t=>{const n=parseInt(t||'0');return n<12?'m':n<1
 const label=s=>fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})+' · '+s.team+' '+s.start+'–'+s.end;
 const err=e=>{S.msg=(e&&e.message)||String(e);S.info='';render()};
 const run=async p=>{try{const r=await p;if(r&&r.error)throw r.error;S.msg='';await load()}catch(e){err(e)}};
-function inp(k,ph,type,extra){return h('input',Object.assign({placeholder:ph,type:type||'text',value:F(k),oninput:e=>{S.form[k]=e.target.value}},extra||{}))}
+function inp(k,ph,type,extra){const set=e=>{S.form[k]=e.target.value};return h('input',Object.assign({placeholder:ph,type:type||'text',value:F(k),oninput:set,onchange:set},extra||{}))}
 function sel(k,opts){return h('select',{onchange:e=>{S.form[k]=e.target.value;render()}},opts.map((o,i)=>h('option',{value:o[0],...((F(k)===o[0]||(!F(k)&&i===0))?{selected:''}:{})},o[1])))}
 
 /* ---------- session ---------- */
@@ -283,13 +283,13 @@ function rosterView(mine){
   }
   box.append(controls,card);
   if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
-    inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),inp('date','','date'),
-    (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},inp('start','','time'),inp('end','','time')),inp('role','Note (optional)'),
+    inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),h('label',{class:'l',for:'shift-date'},'Date'),inp('date','','date',{id:'shift-date',required:''}),
+    (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},h('div',{},h('label',{class:'l',for:'shift-start'},'Start time'),inp('start','','time',{id:'shift-start',required:''})),h('div',{},h('label',{class:'l',for:'shift-end'},'End time'),inp('end','','time',{id:'shift-end',required:''}))),inp('role','Note (optional)'),
     h('button',{class:'p',onclick:async()=>{
-      const team=F('team')||'Hobart',hob=team==='Hobart',p=HOB[+(F('pre')||0)],nm=F('who').trim(),m=S.members.find(x=>x.name.toLowerCase()===nm.toLowerCase());
-      if(!F('date')||(!hob&&(!F('start')||!F('end'))))return err('Add a date and, for ERT, start and end times.');
+      const team=F('team')||'Hobart',hob=team==='Hobart',p=HOB[+(F('pre')||0)],date=F('date').trim(),startTime=F('start').trim(),endTime=F('end').trim(),nm=F('who').trim(),m=S.members.find(x=>x.name.toLowerCase()===nm.toLowerCase());
+      if(!date||(!hob&&(!startTime||!endTime)))return err('Choose a date, plus start and end times for ERT.');
       if(nm&&!m)return err('Pick a name from the list, or leave it blank for an open shift.');
-      await run(sb.from('shifts').insert({team,date:F('date'),start_time:hob?p[0]:F('start'),end_time:hob?p[1]:F('end'),note:F('role').trim()||null,user_id:m?m.id:null,open:!m,offered_by:null}));
+      await run(sb.from('shifts').insert({team,date,start_time:hob?p[0]:startTime,end_time:hob?p[1]:endTime,note:F('role').trim()||null,user_id:m?m.id:null,open:!m,offered_by:null}));
       S.form={...S.form,who:'',role:''};render()}},'Add shift')));
   return box;
 }

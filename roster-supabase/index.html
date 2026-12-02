@@ -100,6 +100,21 @@ main{max-width:1360px}
 .cell .shift-chip span.team-tag{display:inline-flex;padding:2px 5px}
 .cell .shift-chip span.team-tag.hobart{background:#dbeafe;color:#173b70}
 .cell .shift-chip span.team-tag.ert{background:#ede9fe;color:#4c1d95}
+
+.availability-monthbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.availability-monthbar h3{margin:0;font-size:16px}
+.availability-legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;color:var(--mute);font-size:12px}
+.availability-legend span{display:inline-flex;align-items:center;gap:5px}
+.availability-legend b{display:inline-grid;place-items:center;width:21px;height:21px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.availability-grid-scroll{overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:5px}
+.availability-grid{display:grid;grid-template-columns:repeat(7,minmax(92px,1fr));gap:6px;min-width:700px}
+.availability-cell{min-height:94px;padding:7px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.availability-cell.out{opacity:.4}
+.availability-date{font-size:13px;font-weight:800;margin-bottom:8px}
+.availability-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.availability-grid .av-slot{height:32px;padding:0;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:800;background:var(--bg);color:var(--mute)}
+.availability-grid .av-slot.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+
 </style>
 </head>
 <body>
@@ -109,7 +124,7 @@ main{max-width:1360px}
 const SUPABASE_URL='https://lbzdrfmsdlljiffotkqb.supabase.co', SUPABASE_ANON_KEY='sb_publishable_W1tjXagGX9f3JDm4uuJGFQ_H3b1hSVN'; // the anon key is public by design; the database rules protect the data
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $app=document.getElementById('app');
-const S={session:null,me:null,admin:false,auth:'login',recover:false,members:[],signups:[],shifts:[],claims:[],avail:{},av:{grid:[],min:'',max:''},avDirty:0,mode:'week',cur:new Date(),tab:'roster',ready:false,form:{},msg:'',info:''};
+const S={session:null,me:null,admin:false,auth:'login',recover:false,members:[],signups:[],shifts:[],claims:[],avail:{},av:{grid:[],min:'',max:''},avDirty:0,mode:'week',cur:new Date(),avMonth:new Date(),tab:'roster',ready:false,form:{},msg:'',info:''};
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],SL=[['m','Morning'],['a','Afternoon'],['n','Night']];
 const HOB=[['06:30','15:00','Early 06:30–15:00'],['14:30','23:00','Late 14:30–23:00'],['22:30','07:00','Night 22:30–07:00']];
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k]);}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x instanceof Node?x:document.createTextNode(String(x)))});return e}
@@ -201,7 +216,7 @@ function memberColor(uid){const ordered=[...S.members].sort((a,b)=>a.id.localeCo
 function memberStyle(uid){const c=memberColor(uid);return c?'--person-bg:'+c[0]+';--person-ink:'+c[1]+';--person-accent:'+c[2]:''}
 function staffLegend(mine){const list=mine?[S.members.find(m=>m.id===S.me.id)].filter(Boolean):[...S.members].sort((a,b)=>a.name.localeCompare(b.name));return h('div',{class:'staff-legend'},list.map(m=>h('span',{class:'legend-person',style:memberStyle(m.id)},h('i',{class:'legend-dot'}),m.name)))}
 function suggest(s){
-  const key=((D(s.date).getDay()+6)%7)+slotOf(s.start);
+  const key=s.date+'-'+slotOf(s.start);
   return S.members.filter(m=>m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
     const a=S.avail[m.id];if(!a||!a.grid.includes(key))return null;
     const n=monthCount(m.id,s.date),mx=+a.max||0,mn=+a.min||0;if(mx&&n>=mx)return null;
@@ -296,14 +311,41 @@ function openView(){
 }
 function availView(){
   const a=S.av,dirty=()=>{S.avDirty=1};
-  const c=h('div',{class:'card'},h('h2',{},'My availability'),h('p',{class:'mute'},'Choose the shifts you can work and set your monthly minimum and maximum. You are set as '+S.me.emp_type+'.'));
-  const g=h('div',{class:'av'});g.append(h('span'));SL.forEach(s=>g.append(h('div',{class:'dh'},s[1])));
-  DN.forEach((n,d)=>{g.append(h('b',{},n));SL.forEach(s=>{const k=d+s[0],on=a.grid.includes(k);g.append(h('button',{class:on?'p':'',onclick:()=>{a.grid=on?a.grid.filter(x=>x!==k):[...a.grid,k];dirty();render()}},on?'✓':''))})});
-  c.append(g,h('p',{class:'mute'},'Morning: starts before 12:00 · Afternoon: 12:00–17:59 · Night: 18:00 or later. Monthly limits count shifts; set max to 0 for no limit.'),
+  const month=S.avMonth||new Date(),first=new Date(month.getFullYear(),month.getMonth(),1),start=mon(first);
+  const monthLabel=fmt(first,{month:'long',year:'numeric'}),keyFor=(date,slot)=>iso(date)+'-'+slot;
+  const c=h('div',{class:'card'},h('h2',{},'My availability'),
+    h('p',{class:'mute'},'Select the specific dates and times you can work. Your minimum and maximum count shifts across the month.'),
+    h('div',{class:'availability-monthbar'},h('button',{onclick:()=>{S.avMonth=new Date(first.getFullYear(),first.getMonth()-1,1);render()}},'‹ Previous'),
+      h('h3',{},monthLabel),h('button',{onclick:()=>{S.avMonth=new Date();render()}},'This month'),
+      h('button',{onclick:()=>{S.avMonth=new Date(first.getFullYear(),first.getMonth()+1,1);render()}},'Next ›')),
+    h('div',{class:'availability-legend'},[['M','Morning'],['A','Afternoon'],['N','Night']].map(x=>h('span',{},h('b',{},x[0]),x[1]))));
+  const scroll=h('div',{class:'availability-grid-scroll'}),g=h('div',{class:'availability-grid'});
+  DN.forEach(n=>g.append(h('div',{class:'dh'},n)));
+  for(let i=0;i<42;i++){
+    const d=add(start,i),inside=d.getMonth()===first.getMonth()&&d.getFullYear()===first.getFullYear();
+    if(i>=35&&!inside)break;
+    const day=h('div',{class:'availability-cell'+(inside?'':' out')},h('div',{class:'availability-date'},d.getDate()));
+    if(inside){
+      const slots=h('div',{class:'availability-slots'});
+      SL.forEach(([code,name])=>{
+        const key=keyFor(d,code),on=a.grid.includes(key);
+        slots.append(h('button',{class:'av-slot'+(on?' on':''),title:name+' '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),'aria-label':name+' '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),'aria-pressed':String(on),
+          onclick:()=>{a.grid=on?a.grid.filter(x=>x!==key):[...a.grid,key];dirty();render()}},code.toUpperCase()));
+      });
+      day.append(slots);
+    }
+    g.append(day);
+  }
+  scroll.append(g);
+  c.append(scroll,h('p',{class:'mute'},'Morning starts before 12:00 · Afternoon 12:00–17:59 · Night starts at 18:00 or later. Select M, A, or N on each date you can work.'),
     h('div',{class:'f2'},h('div',{},h('label',{class:'l'},'Min shifts / month'),h('input',{type:'number',min:'0',value:a.min,oninput:e=>{a.min=e.target.value;dirty()}})),
       h('div',{},h('label',{class:'l'},'Max shifts / month'),h('input',{type:'number',min:'0',value:a.max,oninput:e=>{a.max=e.target.value;dirty()}}))),
-    h('button',{class:'p',onclick:async()=>{const mn=+a.min||0,mx=+a.max||0;if(mx&&mn>mx)return err('Min cannot be higher than max.');
-      await run(sb.from('availability').upsert({user_id:S.me.id,grid:a.grid,min_shifts:mn,max_shifts:mx,updated_at:new Date().toISOString()}));S.avDirty=0;S.info='Availability saved.';render()}},'Save availability'));
+    h('p',{class:'mute'},'Set max to 0 for no limit. Selections for other months stay saved when you move between months.'),
+    h('button',{class:'p',onclick:async()=>{
+      const mn=+a.min||0,mx=+a.max||0;if(mx&&mn>mx)return err('Min cannot be higher than max.');
+      const grid=a.grid.filter(k=>/^\d{4}-\d{2}-\d{2}-[man]$/.test(k));
+      await run(sb.from('availability').upsert({user_id:S.me.id,grid,min_shifts:mn,max_shifts:mx,updated_at:new Date().toISOString()}));
+      S.avDirty=0;S.info='Availability saved.';render()}},'Save availability'));
   return c;
 }
 function requests(){

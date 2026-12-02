@@ -193,7 +193,7 @@ function waitView(){
 const offer=id=>{const s=S.shifts.find(x=>x.id===id);return s&&s.open?{by:s.by,name:s.byName}:null};
 function monthCount(uid,date){const mo=date.slice(0,7);return S.shifts.filter(x=>x.uid===uid&&x.date.slice(0,7)===mo).length}
 const STAFF_PALETTE=[['#dbeafe','#123c72','#2563eb'],['#dcfce7','#14532d','#16a34a'],['#fef3c7','#713f12','#d97706'],['#fce7f3','#831843','#db2777'],['#ede9fe','#4c1d95','#7c3aed'],['#ffedd5','#7c2d12','#ea580c'],['#cffafe','#164e63','#0891b2'],['#fee2e2','#7f1d1d','#dc2626'],['#ecfccb','#365314','#65a30d'],['#e0e7ff','#312e81','#4f46e5'],['#fae8ff','#701a75','#c026d3'],['#ccfbf1','#134e4a','#0f766e']];
-function memberColor(uid){const ordered=[...S.members].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),i=ordered.findIndex(m=>m.id===uid);return i<0?null:STAFF_PALETTE[i%STAFF_PALETTE.length]}
+function memberColor(uid){const ordered=[...S.members].sort((a,b)=>a.id.localeCompare(b.id)),assigned={},used=new Set();ordered.forEach(m=>{let hash=0;for(let i=0;i<m.id.length;i++)hash=(hash*31+m.id.charCodeAt(i))>>>0;let ix=hash%STAFF_PALETTE.length;while(used.has(ix))ix=(ix+1)%STAFF_PALETTE.length;used.add(ix);assigned[m.id]=STAFF_PALETTE[ix]});return assigned[uid]||null}
 function memberStyle(uid){const c=memberColor(uid);return c?'--person-bg:'+c[0]+';--person-ink:'+c[1]+';--person-accent:'+c[2]:''}
 function staffLegend(mine){const list=mine?[S.members.find(m=>m.id===S.me.id)].filter(Boolean):[...S.members].sort((a,b)=>a.name.localeCompare(b.name));return h('div',{class:'staff-legend'},list.map(m=>h('span',{class:'legend-person',style:memberStyle(m.id)},h('i',{class:'legend-dot'}),m.name)))}
 function suggest(s){
@@ -218,7 +218,7 @@ function rosterView(mine){
   const all=mine?S.shifts.filter(s=>s.uid===S.me.id):S.shifts,by={};
   all.forEach(s=>{(by[s.date]=by[s.date]||[]).push(s)});Object.values(by).forEach(a=>a.sort((x,y)=>x.start.localeCompare(y.start)));
   const controls=h('div',{class:'calendar-controls'},h('button',{class:wk?'p':'',onclick:()=>{S.mode='week';render()}},'Week'),h('button',{class:wk?'':'p',onclick:()=>{S.mode='month';render()}},'Month'),h('span',{class:'sp'}),h('button',{onclick:()=>step(-1)},'‹'),h('button',{onclick:()=>{S.cur=new Date();render()}},'Today'),h('button',{onclick:()=>step(1)},'›'));
-  const counts={Hobart:all.filter(s=>s.team==='Hobart').length,ERT:all.filter(s=>s.team==='ERT').length};
+  const rangeStart=wk?iso(start):iso(new Date(c.getFullYear(),c.getMonth(),1)),rangeEnd=wk?iso(add(start,6)):iso(new Date(c.getFullYear(),c.getMonth()+1,0)),visible=all.filter(s=>s.date>=rangeStart&&s.date<=rangeEnd),counts={Hobart:visible.filter(s=>s.team==='Hobart').length,ERT:visible.filter(s=>s.team==='ERT').length};
   const summary=h('div',{class:'team-summary'},'Hobart '+counts.Hobart+' shifts · ERT '+counts.ERT+' shifts');
   const toolbar=h('div',{class:'row',style:'margin-bottom:10px'},h('h2',{},lab),h('span',{class:'sp'}),summary);
   const shiftRow=s=>{
@@ -295,7 +295,7 @@ function availView(){
   const c=h('div',{class:'card'},h('h2',{},'My availability'),h('p',{class:'mute'},'Choose the shifts you can work and set your monthly minimum and maximum. You are set as '+S.me.emp_type+'.'));
   const g=h('div',{class:'av'});g.append(h('span'));SL.forEach(s=>g.append(h('div',{class:'dh'},s[1])));
   DN.forEach((n,d)=>{g.append(h('b',{},n));SL.forEach(s=>{const k=d+s[0],on=a.grid.includes(k);g.append(h('button',{class:on?'p':'',onclick:()=>{a.grid=on?a.grid.filter(x=>x!==k):[...a.grid,k];dirty();render()}},on?'✓':''))})});
-  c.append(g,h('p',{class:'mute'},'Mark any days and times you can work. The legend above the roster shows each person’s color.'),
+  c.append(g,h('p',{class:'mute'},'Morning: starts before 12:00 · Afternoon: 12:00–17:59 · Night: 18:00 or later. Monthly limits count shifts; set max to 0 for no limit.'),
     h('div',{class:'f2'},h('div',{},h('label',{class:'l'},'Min shifts / month'),h('input',{type:'number',min:'0',value:a.min,oninput:e=>{a.min=e.target.value;dirty()}})),
       h('div',{},h('label',{class:'l'},'Max shifts / month'),h('input',{type:'number',min:'0',value:a.max,oninput:e=>{a.max=e.target.value;dirty()}}))),
     h('button',{class:'p',onclick:async()=>{const mn=+a.min||0,mx=+a.max||0;if(mx&&mn>mx)return err('Min cannot be higher than max.');
@@ -309,7 +309,7 @@ function requests(){
   return c;
 }
 function membersView(){
-  const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their minimum first.'));
+  const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their monthly minimum first.'));
   S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name+' ('+m.username+')'),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
     h('div',{class:'row'},h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))),
       h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))))});

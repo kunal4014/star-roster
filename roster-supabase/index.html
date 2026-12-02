@@ -167,7 +167,7 @@ main{max-width:1360px}
   .availability-monthbar h3{width:100%;order:-1}
 }
 
-\n.roster-plan-header,.roster-plan-day{display:grid;grid-template-columns:minmax(100px,1.1fr) repeat(6,minmax(78px,1fr));gap:7px;align-items:center}.roster-plan-header{padding:7px 8px;color:var(--mute);font-size:12px}.roster-plan-day{padding:7px 8px;border-top:1px solid var(--line)}.roster-plan-date{white-space:nowrap}.roster-plan-field{display:grid;gap:3px;font-size:11px;color:var(--mute);font-weight:700}.roster-plan-field input{min-width:0;margin:0;padding:7px 8px;font-size:13px}\n@media(max-width:700px){.roster-plan-header{display:none}.roster-plan-day{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0}.roster-plan-date{grid-column:1/-1}.roster-plan-field{font-size:12px}.roster-plan-field input{min-height:40px}}\n</style>
+\n.roster-plan-header,.roster-plan-day{display:grid;grid-template-columns:minmax(100px,1.1fr) repeat(6,minmax(78px,1fr));gap:7px;align-items:center}.roster-plan-header{padding:7px 8px;color:var(--mute);font-size:12px}.roster-plan-day{padding:7px 8px;border-top:1px solid var(--line)}.roster-plan-date{white-space:nowrap}.roster-plan-field{display:grid;gap:3px;font-size:11px;color:var(--mute);font-weight:700}.roster-plan-field input{min-width:0;margin:0;padding:7px 8px;font-size:13px}\n@media(max-width:700px){.roster-plan-header{display:none}.roster-plan-day{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0}.roster-plan-date{grid-column:1/-1}.roster-plan-field{font-size:12px}.roster-plan-field input{min-height:40px}}\n\n.member-setting{display:grid;gap:3px;color:var(--mute);font-size:11px;font-weight:700}.member-row .row{align-items:end}\n@media(max-width:620px){.member-row .row{width:100%;justify-content:flex-start}.member-setting{flex:1}.member-setting select{width:100%!important}}\n</style>
 </head>
 <body>
 <main id="app"><p class="mute">Loading…</p></main>
@@ -209,7 +209,7 @@ async function load(){
   const q=await Promise.all([sb.from('profiles').select('*'),sb.from('shifts').select('*'),sb.from('claims').select('*'),sb.from('availability').select('*')]);
   const e=q.find(x=>x.error);if(e)return err(e.error);
   const [p,s,c,a]=q.map(x=>x.data),nm={};
-  S.members=p.filter(x=>x.status==='approved').map(x=>({id:x.id,name:x.full_name,username:x.username,type:x.emp_type}));
+  S.members=p.filter(x=>x.status==='approved').map(x=>({id:x.id,name:x.full_name,username:x.username,type:x.emp_type,team:x.team||''}));
   S.signups=p.filter(x=>x.status==='pending').map(x=>({id:x.id,name:x.full_name,at:x.created_at}));
   S.members.forEach(m=>nm[m.id]=m.name);
   S.shifts=s.map(x=>({id:x.id,team:x.team,date:x.date,start:x.start_time.slice(0,5),end:x.end_time.slice(0,5),role:x.note||'',uid:x.user_id,who:nm[x.user_id]||'',open:x.open,by:x.offered_by,byName:nm[x.offered_by]||''}));
@@ -276,7 +276,7 @@ function memberStyle(uid){const c=memberColor(uid);return c?'--person-bg:'+c[0]+
 function staffLegend(){return h('div',{class:'staff-legend'},[['Hobart','hobart'],['ERT','ert']].map(([name,team])=>h('span',{class:'legend-person team-legend team-legend-'+team},h('i',{class:'legend-dot'}),name)))}
 function suggest(s){
   const key=s.date+'-'+slotOf(s.start);
-  return S.members.filter(m=>m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
+  return S.members.filter(m=>m.team===s.team&&m.id!==s.uid&&!S.shifts.some(x=>x.uid===m.id&&x.date===s.date&&x.id!==s.id)).map(m=>{
     const a=S.avail[m.id];if(!a||!a.grid.includes(key))return null;
     const n=monthCount(m.id,s.date),mx=+a.max||0,mn=+a.min||0;if(mx&&n>=mx)return null;
     const perm=m.type==='Permanent',cl=S.claims.some(x=>x.sid===s.id&&x.uid===m.id);
@@ -455,12 +455,12 @@ function rosterView(mine){
   box.append(controls,card);
   if(S.admin&&!mine)box.append(rosterGeneratorCard(c));
   if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
-    inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),h('label',{class:'l',for:'shift-date'},'Date'),inp('date','','date',{id:'shift-date',required:''}),
+    inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.filter(m=>m.team===(F('team')||'Hobart')).map(m=>h('option',{value:m.name}))),h('label',{class:'l',for:'shift-date'},'Date'),inp('date','','date',{id:'shift-date',required:''}),
     (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},h('div',{},h('label',{class:'l',for:'shift-start'},'Start time'),inp('start','','time',{id:'shift-start',required:''})),h('div',{},h('label',{class:'l',for:'shift-end'},'End time'),inp('end','','time',{id:'shift-end',required:''}))),inp('role','Note (optional)'),
     h('button',{class:'p',onclick:async()=>{
-      const team=F('team')||'Hobart',hob=team==='Hobart',p=HOB[+(F('pre')||0)],date=F('date').trim(),startTime=F('start').trim(),endTime=F('end').trim(),nm=F('who').trim(),m=S.members.find(x=>x.name.toLowerCase()===nm.toLowerCase());
+      const team=F('team')||'Hobart',hob=team==='Hobart',p=HOB[+(F('pre')||0)],date=F('date').trim(),startTime=F('start').trim(),endTime=F('end').trim(),nm=F('who').trim(),m=S.members.find(x=>x.team===team&&x.name.toLowerCase()===nm.toLowerCase());
       if(!date||(!hob&&(!startTime||!endTime)))return err('Choose a date, plus start and end times for ERT.');
-      if(nm&&!m)return err('Pick a name from the list, or leave it blank for an open shift.');
+      if(nm&&!m)return err('Pick a name assigned to this team, or leave it blank for an open shift.');
       await run(sb.from('shifts').insert({team,date,start_time:hob?p[0]:startTime,end_time:hob?p[1]:endTime,note:F('role').trim()||null,user_id:m?m.id:null,open:!m,offered_by:null}));
       S.form={...S.form,who:'',role:''};render()}},'Add shift')));
   return box;
@@ -471,7 +471,7 @@ function openView(){
   list.forEach(s=>{const cl=S.claims.filter(x=>x.sid===s.id),mc=cl.some(x=>x.uid===S.me.id);
     const c=h('div',{class:'card'},h('b',{},label(s)),h('div',{class:'mute'},(s.by?'Offered by '+(s.byName||'a team member'):'Unassigned')+' · '+cl.length+' interested'));
     const r=h('div',{class:'row',style:'margin-top:10px'});
-    if(s.uid!==S.me.id)r.append(h('button',{class:mc?'':'p',onclick:()=>run(mc?sb.from('claims').delete().eq('shift_id',s.id).eq('user_id',S.me.id):sb.from('claims').insert({shift_id:s.id,user_id:S.me.id}))},mc?'Withdraw':'I can take it'));
+    if(s.uid!==S.me.id&&(S.admin||S.me.team===s.team))r.append(h('button',{class:mc?'':'p',onclick:()=>run(mc?sb.from('claims').delete().eq('shift_id',s.id).eq('user_id',S.me.id):sb.from('claims').insert({shift_id:s.id,user_id:S.me.id}))},mc?'Withdraw':'I can take it'));
     if(s.by===S.me.id||S.admin){r.append(h('button',{onclick:()=>notify(s.id)},'Email everyone'),
       h('button',{class:'d',onclick:()=>run(s.uid?sb.rpc('keep_shift',{sid:s.id}):sb.from('shifts').delete().eq('id',s.id))},s.by===S.me.id?'Keep shift':s.uid?'Cancel offer':'Delete shift'))}
     c.append(r);
@@ -527,10 +527,18 @@ function requests(){
   return c;
 }
 function membersView(){
-  const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their monthly minimum first.'));
-  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
-    h('div',{class:'row'},h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))),
-      h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))))});
+  const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Assign each person to Hobart or ERT, and set their employment type. Auto-roster and open-shift volunteering only match people to their assigned team.'));
+  S.members.forEach(m=>{
+    const a=S.avail[m.id];
+    const teamSelect=h('label',{class:'member-setting'},h('span',{},'Team'),h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({team:e.target.value||null}).eq('id',m.id))},[
+      h('option',{value:'',...(!m.team?{selected:''}:{})},'Unassigned'),
+      h('option',{value:'Hobart',...(m.team==='Hobart'?{selected:''}:{})},'Hobart'),
+      h('option',{value:'ERT',...(m.team==='ERT'?{selected:''}:{})},'ERT')
+    ]));
+    const typeSelect=h('label',{class:'member-setting'},h('span',{},'Employment type'),h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))));
+    c.append(h('div',{class:'item member-row'},h('div',{},h('b',{},m.name),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
+      h('div',{class:'row'},teamSelect,typeSelect,h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))));
+  });
   return c;
 }
 function render(){

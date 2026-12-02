@@ -287,6 +287,48 @@ async function notify(id){const {data,error}=await sb.functions.invoke('notify-o
   S.info=error?'':'Email sent to '+(data&&data.sent||'all')+' members.';S.msg=error?'The shift is open, but the email could not be sent.':'';render()}
 const offload=s=>run(sb.rpc('offload_shift',{sid:s.id})).then(()=>{S.tab='open';render();notify(s.id)});
 const assign=(s,m)=>run((async()=>{const r=await sb.from('shifts').update({user_id:m.id,open:false,offered_by:null}).eq('id',s.id);return r.error?r:sb.from('claims').delete().eq('shift_id',s.id)})());
+async function autoRoster(){
+  const month=String(S.cur.getFullYear())+'-'+String(S.cur.getMonth()+1).padStart(2,'0');
+  const monthLabel=fmt(new Date(S.cur.getFullYear(),S.cur.getMonth(),1),{month:'long',year:'numeric'});
+  const slots=S.shifts.filter(s=>s.date.slice(0,7)===month&&!s.uid).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!slots.length){S.info='There are no unassigned shifts for '+monthLabel+'. Add the required shifts first, then run Auto roster.';S.msg='';return render()}
+  if(!confirm('Auto-assign up to '+slots.length+' unassigned shifts for '+monthLabel+' using saved availability and monthly limits? This will leave shifts open when nobody qualifies.'))return;
+  const counts=new Map(),days=new Map();
+  S.members.forEach(m=>{counts.set(m.id,S.shifts.filter(s=>s.uid===m.id&&s.date.slice(0,7)===month).length);days.set(m.id,new Set(S.shifts.filter(s=>s.uid===m.id).map(s=>s.date)))});
+  const canTake=(m,s)=>{
+    const a=S.avail[m.id],count=counts.get(m.id)||0,max=+(a&&a.max)||0;
+    return !!a&&a.grid.includes(s.date+'-'+slotOf(s.start))&&!(days.get(m.id)||new Set()).has(s.date)&&(!max||count<max);
+  };
+  slots.sort((a,b)=>{
+    const room=s=>S.members.filter(m=>canTake(m,s)).length;
+    return room(a)-room(b)||(a.date+a.start).localeCompare(b.date+b.start);
+  });
+  let assigned=0;
+  for(const s of slots){
+    const eligible=S.members.filter(m=>canTake(m,s)).map(m=>{
+      const a=S.avail[m.id],count=counts.get(m.id)||0;
+      return{m,count,min:+a.min||0,permanent:m.type==='Permanent',volunteered:S.claims.some(cl=>cl.sid===s.id&&cl.uid===m.id)};
+    }).sort((a,b)=>{
+      const aPriority=a.permanent&&a.count<a.min?0:1,bPriority=b.permanent&&b.count<b.min?0:1;
+      return aPriority-bPriority||a.count-b.count||Number(b.volunteered)-Number(a.volunteered)||a.m.name.localeCompare(b.m.name);
+    });
+    if(!eligible.length)continue;
+    const chosen=eligible[0].m;
+    const update=await sb.from('shifts').update({user_id:chosen.id,open:false,offered_by:null}).eq('id',s.id).is('user_id',null).select('id').maybeSingle();
+    if(update.error){S.msg='Auto-roster stopped after assigning '+assigned+' shifts: '+update.error.message;S.info='';return render()}
+    if(!update.data)continue;
+    counts.set(chosen.id,(counts.get(chosen.id)||0)+1);
+    days.get(chosen.id).add(s.date);
+    const clearClaims=await sb.from('claims').delete().eq('shift_id',s.id);
+    if(clearClaims.error){S.msg='A shift was assigned, but volunteer responses could not be cleared. Refresh the page and review that shift.';S.info='';return render()}
+    assigned++;
+  }
+  const remaining=slots.length-assigned;
+  S.msg='';
+  S.info='Auto-roster assigned '+assigned+' of '+slots.length+' shifts for '+monthLabel+'. '+(remaining?remaining+' remain open because nobody matched availability, daily scheduling, or max-shift limits.':'All unassigned shifts found a match.');
+  await load();
+}
+
 
 /* ---------- views ---------- */
 function rosterView(mine){
@@ -345,7 +387,16 @@ function rosterView(mine){
       list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})),shiftRow(s))))}
   }
   box.append(controls,card);
-  if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
+  if(S.admin&&!mine){
+    const month=String(c.getFullYear())+'-'+String(c.getMonth()+1).padStart(2,'0'),monthLabel=fmt(new Date(c.getFullYear(),c.getMonth(),1),{month:'long',year:'numeric'});
+    const openCount=S.shifts.filter(s=>s.date.slice(0,7)===month&&!s.uid).length;
+    box.append(h('div',{class:'card'},
+      h('h2',{},'Auto roster · '+monthLabel),
+      h('p',{class:'mute'},'Assigns unassigned shift slots already on the calendar. It matches each person’s saved availability, avoids scheduling someone twice on the same day, respects their monthly maximum, and gives Permanent staff priority up to their minimum.'),
+      h('p',{class:'mute'},openCount+' unassigned shift'+(openCount===1?'':'s')+' found. Add the required Hobart and ERT shifts first; this does not create new shift slots.'),
+      h('button',{class:'p',onclick:autoRoster},'Assign available shifts')));
+  }
+    if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
     inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),h('label',{class:'l',for:'shift-date'},'Date'),inp('date','','date',{id:'shift-date',required:''}),
     (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},h('div',{},h('label',{class:'l',for:'shift-start'},'Start time'),inp('start','','time',{id:'shift-start',required:''})),h('div',{},h('label',{class:'l',for:'shift-end'},'End time'),inp('end','','time',{id:'shift-end',required:''}))),inp('role','Note (optional)'),
     h('button',{class:'p',onclick:async()=>{

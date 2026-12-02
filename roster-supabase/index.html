@@ -167,7 +167,7 @@ main{max-width:1360px}
   .availability-monthbar h3{width:100%;order:-1}
 }
 
-</style>
+\n.roster-plan-header,.roster-plan-day{display:grid;grid-template-columns:minmax(100px,1.1fr) repeat(6,minmax(78px,1fr));gap:7px;align-items:center}.roster-plan-header{padding:7px 8px;color:var(--mute);font-size:12px}.roster-plan-day{padding:7px 8px;border-top:1px solid var(--line)}.roster-plan-date{white-space:nowrap}.roster-plan-field{display:grid;gap:3px;font-size:11px;color:var(--mute);font-weight:700}.roster-plan-field input{min-width:0;margin:0;padding:7px 8px;font-size:13px}\n@media(max-width:700px){.roster-plan-header{display:none}.roster-plan-day{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 0}.roster-plan-date{grid-column:1/-1}.roster-plan-field{font-size:12px}.roster-plan-field input{min-height:40px}}\n</style>
 </head>
 <body>
 <main id="app"><p class="mute">Loading…</p></main>
@@ -287,14 +287,18 @@ async function notify(id){const {data,error}=await sb.functions.invoke('notify-o
   S.info=error?'':'Email sent to '+(data&&data.sent||'all')+' members.';S.msg=error?'The shift is open, but the email could not be sent.':'';render()}
 const offload=s=>run(sb.rpc('offload_shift',{sid:s.id})).then(()=>{S.tab='open';render();notify(s.id)});
 const assign=(s,m)=>run((async()=>{const r=await sb.from('shifts').update({user_id:m.id,open:false,offered_by:null}).eq('id',s.id);return r.error?r:sb.from('claims').delete().eq('shift_id',s.id)})());
-async function autoRoster(){
-  const month=String(S.cur.getFullYear())+'-'+String(S.cur.getMonth()+1).padStart(2,'0');
-  const monthLabel=fmt(new Date(S.cur.getFullYear(),S.cur.getMonth(),1),{month:'long',year:'numeric'});
+async function autoRoster(month,created=0,overTarget=[]) {
+  const monthLabel=fmt(new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1),{month:'long',year:'numeric'});
   const slots=S.shifts.filter(s=>s.date.slice(0,7)===month&&!s.uid).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  if(!slots.length){S.info='There are no unassigned shifts for '+monthLabel+'. Add the required shifts first, then run Auto roster.';S.msg='';return render()}
-  if(!confirm('Auto-assign up to '+slots.length+' unassigned shifts for '+monthLabel+' using saved availability and monthly limits? This will leave shifts open when nobody qualifies.'))return;
+  if(!slots.length){
+    S.info='No unassigned shifts for '+monthLabel+'.'+(created?' Created '+created+' new slots.':'');
+    S.msg='';return render()
+  }
   const counts=new Map(),days=new Map();
-  S.members.forEach(m=>{counts.set(m.id,S.shifts.filter(s=>s.uid===m.id&&s.date.slice(0,7)===month).length);days.set(m.id,new Set(S.shifts.filter(s=>s.uid===m.id).map(s=>s.date)))});
+  S.members.forEach(m=>{
+    counts.set(m.id,S.shifts.filter(s=>s.uid===m.id&&s.date.slice(0,7)===month).length);
+    days.set(m.id,new Set(S.shifts.filter(s=>s.uid===m.id).map(s=>s.date)))
+  });
   const canTake=(m,s)=>{
     const a=S.avail[m.id],count=counts.get(m.id)||0,max=+(a&&a.max)||0;
     return !!a&&a.grid.includes(s.date+'-'+slotOf(s.start))&&!(days.get(m.id)||new Set()).has(s.date)&&(!max||count<max);
@@ -317,20 +321,82 @@ async function autoRoster(){
     const update=await sb.from('shifts').update({user_id:chosen.id,open:false,offered_by:null}).eq('id',s.id).is('user_id',null).select('id').maybeSingle();
     if(update.error){S.msg='Auto-roster stopped after assigning '+assigned+' shifts: '+update.error.message;S.info='';return render()}
     if(!update.data)continue;
+    assigned++;
     counts.set(chosen.id,(counts.get(chosen.id)||0)+1);
     days.get(chosen.id).add(s.date);
     const clearClaims=await sb.from('claims').delete().eq('shift_id',s.id);
     if(clearClaims.error){S.msg='A shift was assigned, but volunteer responses could not be cleared. Refresh the page and review that shift.';S.info='';return render()}
-    assigned++;
   }
   const remaining=slots.length-assigned;
-  S.msg='';
-  S.info='Auto-roster assigned '+assigned+' of '+slots.length+' shifts for '+monthLabel+'. '+(remaining?remaining+' remain open because nobody matched availability, daily scheduling, or max-shift limits.':'All unassigned shifts found a match.');
+  const notes=[];
+  if(created)notes.push('Created '+created+' new shift slots.');
+  if(overTarget.length)notes.push(overTarget.length+' date/shift targets were already met or exceeded; existing shifts were kept.');
+  notes.push(assigned+' of '+slots.length+' unassigned shifts assigned.');
+  if(remaining)notes.push(remaining+' remain open because nobody matched availability, daily scheduling, or monthly maximums.');
+  else notes.push('All unassigned shifts found a match.');
+  S.msg='';S.info=notes.join(' ');
   await load();
 }
 
 
 /* ---------- views ---------- */
+function rosterGeneratorCard(calendarDate){
+  const month=String(calendarDate.getFullYear())+'-'+String(calendarDate.getMonth()+1).padStart(2,'0');
+  const monthLabel=fmt(new Date(calendarDate.getFullYear(),calendarDate.getMonth(),1),{month:'long',year:'numeric'});
+  S.rosterPlans=S.rosterPlans||{};
+  const plan=S.rosterPlans[month]||(S.rosterPlans[month]={days:{}});
+  const first=new Date(calendarDate.getFullYear(),calendarDate.getMonth(),1),daysInMonth=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,0).getDate();
+  const card=h('div',{class:'card'},
+    h('h2',{},'Generate monthly roster · '+monthLabel),
+    h('p',{class:'mute'},'Set the number of people needed on each shift for every date. Hobart times are fixed. Set an ERT start/end time and headcount on dates that need ERT coverage. Generating adds missing shift slots, then assigns available staff. Existing shifts are kept.'),
+    h('p',{class:'mute'},'Hobart defaults to 5 people on each shift per day. ERT defaults to 0. Change any date’s numbers before generating; unmet slots stay open.'),
+    h('div',{class:'roster-plan-header'},['Date','Early','Late','Night','ERT start','ERT end','ERT people'].map(x=>h('b',{},x))));
+  for(let day=1;day<=daysInMonth;day++){
+    const date=new Date(first.getFullYear(),first.getMonth(),day),dateKey=iso(date);
+    const values=plan.days[dateKey]||(plan.days[dateKey]={hobart:[5,5,5],ertCount:0,ertStart:'',ertEnd:''});
+    const field=(label,value,oninput,type='number')=>h('label',{class:'roster-plan-field'},h('span',{},label),h('input',{type,min:'0',step:'1',value,oninput}));
+    const row=h('div',{class:'roster-plan-day'},
+      h('b',{class:'roster-plan-date'},fmt(date,{weekday:'short',day:'numeric',month:'short'})),
+      ...values.hobart.map((n,index)=>field(['Early','Late','Night'][index],n,e=>{values.hobart[index]=e.target.value})),
+      field('ERT start',values.ertStart,e=>{values.ertStart=e.target.value},'time'),
+      field('ERT end',values.ertEnd,e=>{values.ertEnd=e.target.value},'time'),
+      field('ERT people',values.ertCount,e=>{values.ertCount=e.target.value}));
+    card.append(row);
+  }
+  card.append(h('button',{class:'p',onclick:()=>generateRoster(month,plan,daysInMonth)},'Generate and assign roster'));
+  return card;
+}
+async function generateRoster(month,plan,daysInMonth){
+  const monthLabel=fmt(new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1),{month:'long',year:'numeric'});
+  const targets=[],overTarget=[];
+  for(let day=1;day<=daysInMonth;day++){
+    const date=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,day),dateKey=iso(date);
+    const values=plan.days[dateKey]||{hobart:[5,5,5],ertCount:0,ertStart:'',ertEnd:''};
+    const counts=values.hobart.map(x=>Number(x)||0),ertCount=Number(values.ertCount)||0;
+    if([...counts,ertCount].some(x=>!Number.isInteger(x)||x<0||x>30))return err('Each headcount must be a whole number from 0 to 30.');
+    const templates=HOB.map((x,i)=>({team:'Hobart',date:dateKey,start:x[0],end:x[1],count:counts[i]}));
+    if(ertCount){
+      if(!values.ertStart||!values.ertEnd)return err('Enter ERT start and end times for '+fmt(date,{weekday:'short',day:'numeric',month:'short'})+'.');
+      templates.push({team:'ERT',date:dateKey,start:values.ertStart,end:values.ertEnd,count:ertCount});
+    }
+    for(const t of templates){
+      const existing=S.shifts.filter(s=>s.date===t.date&&s.team===t.team&&s.start===t.start&&s.end===t.end).length;
+      if(existing>t.count)overTarget.push(t);
+      for(let i=existing;i<t.count;i++)targets.push({team:t.team,date:t.date,start_time:t.start,end_time:t.end,note:null,user_id:null,open:true,offered_by:null});
+    }
+  }
+  const extra=S.shifts.filter(s=>s.date.slice(0,7)===month&&!s.uid).length;
+  const question='Generate '+monthLabel+' roster? This will add '+targets.length+' missing shift slots and try to assign staff to '+(targets.length+extra)+' open slots using saved availability and monthly limits. Already assigned shifts will stay as they are.';
+  if(!confirm(question))return;
+  if(targets.length){
+    const inserted=await sb.from('shifts').insert(targets);
+    if(inserted.error)return err(inserted.error);
+  }
+  S.msg='';S.info='';
+  await load();
+  if(S.msg)return;
+  await autoRoster(month,targets.length,overTarget);
+}
 function rosterView(mine){
   const wk=S.mode==='week',c=S.cur,box=h('div',{}),start=wk?mon(c):mon(new Date(c.getFullYear(),c.getMonth(),1));
   const lab=wk?fmt(start,{day:'numeric',month:'short'})+' – '+fmt(add(start,6),{day:'numeric',month:'short',year:'numeric'}):fmt(c,{month:'long',year:'numeric'});
@@ -387,16 +453,8 @@ function rosterView(mine){
       list.forEach(s=>card.append(h('div',{class:'day'},h('b',{},fmt(D(s.date),{weekday:'short',day:'numeric',month:'short'})),shiftRow(s))))}
   }
   box.append(controls,card);
-  if(S.admin&&!mine){
-    const month=String(c.getFullYear())+'-'+String(c.getMonth()+1).padStart(2,'0'),monthLabel=fmt(new Date(c.getFullYear(),c.getMonth(),1),{month:'long',year:'numeric'});
-    const openCount=S.shifts.filter(s=>s.date.slice(0,7)===month&&!s.uid).length;
-    box.append(h('div',{class:'card'},
-      h('h2',{},'Auto roster · '+monthLabel),
-      h('p',{class:'mute'},'Assigns unassigned shift slots already on the calendar. It matches each person’s saved availability, avoids scheduling someone twice on the same day, respects their monthly maximum, and gives Permanent staff priority up to their minimum.'),
-      h('p',{class:'mute'},openCount+' unassigned shift'+(openCount===1?'':'s')+' found. Add the required Hobart and ERT shifts first; this does not create new shift slots.'),
-      h('button',{class:'p',onclick:autoRoster},'Assign available shifts')));
-  }
-    if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
+  if(S.admin&&!mine)box.append(rosterGeneratorCard(c));
+  if(S.admin&&!mine)box.append(h('div',{class:'card'},h('h2',{},'Add a shift'),sel('team',[['Hobart','Hobart'],['ERT','ERT']]),
     inp('who','Person (leave blank to post as an open shift)','text',{list:'ml',autocomplete:'off'}),h('datalist',{id:'ml'},S.members.map(m=>h('option',{value:m.name}))),h('label',{class:'l',for:'shift-date'},'Date'),inp('date','','date',{id:'shift-date',required:''}),
     (F('team')||'Hobart')==='Hobart'?sel('pre',HOB.map((p,i)=>[String(i),p[2]])):h('div',{class:'f2'},h('div',{},h('label',{class:'l',for:'shift-start'},'Start time'),inp('start','','time',{id:'shift-start',required:''})),h('div',{},h('label',{class:'l',for:'shift-end'},'End time'),inp('end','','time',{id:'shift-end',required:''}))),inp('role','Note (optional)'),
     h('button',{class:'p',onclick:async()=>{

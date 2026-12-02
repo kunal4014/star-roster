@@ -22,7 +22,12 @@ Deno.serve(async (req) => {
   const text = `A ${s.team} shift is up for grabs: ${when}.\n\nOpen the roster and tap "I can take it": ${Deno.env.get("SITE_URL")}`;
   for (let i = 0; i < emails.length; i += 45) {
     const r = await fetch("https://api.resend.com/emails", { method: "POST",
-      headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
+        "Content-Type": "application/json",
+        // Resend retains idempotency keys for 24 hours; retries in that window do not send duplicates.
+        "Idempotency-Key": `star-roster-shift/${shift_id}/batch/${Math.floor(i / 45)}`,
+      },
       body: JSON.stringify({ from, to: [from], bcc: emails.slice(i, i + 45), subject: `Shift available: ${s.team} ${when}`, text }) });
     if (!r.ok) return json({ error: "Email provider rejected the send" }, 502);
   }

@@ -81,5 +81,13 @@ create policy "read own availability or admin" on availability for select to aut
 create policy "insert own availability" on availability for insert to authenticated with check (user_id=auth.uid() and is_approved());
 create policy "update own availability" on availability for update to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid() and is_approved());
 
+-- Data API privileges are separate from RLS policies. Keep grants limited to
+-- signed-in users; RLS below controls which rows/actions each user can access.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.shifts to authenticated;
+grant select, insert, delete on public.claims to authenticated;
+grant select, insert, update on public.availability to authenticated;
+
 -- AFTER you create your own account on the site, make yourself the first admin (use your username):
 -- update public.profiles set role='admin', status='approved' where username='kkumar';

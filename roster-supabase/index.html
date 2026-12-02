@@ -169,11 +169,25 @@ async function login(){
   const id=F('lid').trim(),pw=F('lpw');if(!id||!pw){S.msg='Enter your username and password.';return render()}
   try{
     if(id.includes('@')){const {error}=await sb.auth.signInWithPassword({email:id,password:pw});if(error)throw error}
-    else{const {data,error}=await sb.functions.invoke('login',{body:{username:id,password:pw}});
-      if(error||!data||!data.access_token)throw new Error('Invalid username or password');
-      const r=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(r.error)throw r.error}
+    else{
+      const {data,error}=await sb.functions.invoke('login',{body:{username:id,password:pw}});
+      if(error){
+        const detail=(error.message||'').toLowerCase(),status=error.context&&error.context.status;
+        if(status===404||/function.*not found|function.*not deployed|could not find the function/.test(detail))
+          throw new Error('Username sign-in is not deployed yet. Ask the site admin to deploy the login Edge Function. You can sign in with your email meanwhile.');
+        if(error.name==='FunctionsFetchError'||/failed to send a request|failed to fetch|networkerror/.test(detail))
+          throw new Error('Username sign-in could not reach Supabase. Check that the login Edge Function is deployed and SITE_ORIGIN matches this website.');
+        throw new Error('Invalid username or password. If you just signed up, confirm your email first.');
+      }
+      if(!data||!data.access_token)throw new Error('Invalid username or password. If you just signed up, confirm your email first.');
+      const r=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(r.error)throw r.error
+    }
     S.form={};S.msg='';
-  }catch(e){S.msg=/credentials|username/i.test(e.message)?'Invalid username or password':e.message;render()}
+  }catch(e){
+    const message=(e&&e.message)||String(e);
+    S.msg=/email not confirmed/i.test(message)?'Confirm your email address before signing in.':/invalid login credentials|invalid username or password/i.test(message)?'Invalid username or password. If you just signed up, confirm your email first.':message;
+    render()
+  }
 }
 async function signUp(){
   const name=F('sname').trim(),em=F('semail').trim(),pw=F('spw');

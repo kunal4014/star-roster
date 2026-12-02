@@ -61,7 +61,7 @@ label.l{font-size:13px;color:var(--mute);font-weight:650}
 <main id="app"><p class="mute">Loading…</p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL='https://YOUR-PROJECT.supabase.co', SUPABASE_ANON_KEY='YOUR-ANON-KEY'; // the anon key is public by design; the database rules protect the data
+const SUPABASE_URL='https://lbzdrfmsdlljiffotkqb.supabase.co', SUPABASE_ANON_KEY='sb_publishable_W1tjXagGX9f3JDm4uuJGFQ_H3b1hSVN'; // the anon key is public by design; the database rules protect the data
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $app=document.getElementById('app');
 const S={session:null,me:null,admin:false,auth:'login',recover:false,members:[],signups:[],shifts:[],claims:[],avail:{},av:{grid:[],min:'',max:''},avDirty:0,mode:'week',cur:new Date(),tab:'roster',ready:false,form:{},msg:'',info:''};

@@ -222,26 +222,15 @@ async function load(){
 /* ---------- auth screens ---------- */
 const pwOk=p=>p.length>=12;
 async function login(){
-  const id=F('lid').trim(),pw=F('lpw');if(!id||!pw){S.msg='Enter your username and password.';return render()}
+  const email=F('lemail').trim(),pw=F('lpw');
+  if(!email||!pw){S.msg='Enter your email address and password.';return render()}
   try{
-    if(id.includes('@')){const {error}=await sb.auth.signInWithPassword({email:id,password:pw});if(error)throw error}
-    else{
-      const {data,error}=await sb.functions.invoke('login',{body:{username:id,password:pw}});
-      if(error){
-        const detail=(error.message||'').toLowerCase(),status=error.context&&error.context.status;
-        if(status===404||/function.*not found|function.*not deployed|could not find the function/.test(detail))
-          throw new Error('Username sign-in is not deployed yet. Ask the site admin to deploy the login Edge Function. You can sign in with your email meanwhile.');
-        if(error.name==='FunctionsFetchError'||/failed to send a request|failed to fetch|networkerror/.test(detail))
-          throw new Error('Username sign-in could not reach Supabase. Check that the login Edge Function is deployed and SITE_ORIGIN matches this website.');
-        throw new Error('Invalid username or password. If you just signed up, confirm your email first.');
-      }
-      if(!data||!data.access_token)throw new Error('Invalid username or password. If you just signed up, confirm your email first.');
-      const r=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(r.error)throw r.error
-    }
+    const {error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error)throw error;
     S.form={};S.msg='';
   }catch(e){
     const message=(e&&e.message)||String(e);
-    S.msg=/email not confirmed/i.test(message)?'Confirm your email address before signing in.':/invalid login credentials|invalid username or password/i.test(message)?'Invalid username or password. If you just signed up, confirm your email first.':message;
+    S.msg=/email not confirmed/i.test(message)?'Confirm your email address before signing in.':/invalid login credentials/i.test(message)?'Invalid email or password. If you just signed up, confirm your email first.':message;
     render()
   }
 }
@@ -254,7 +243,7 @@ async function signUp(){
   const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname}});
   if(error)return err(error);
   S.form={};S.msg='';S.auth='login';
-  S.info=data.session?'':'Account created. Check your email to confirm it, then sign in with your email or username.';render();
+  S.info=data.session?'':'Account created. Check your email to confirm it, then sign in with your email address.';render();
 }
 function authView(){
   const c=h('div',{class:'card'});
@@ -263,19 +252,19 @@ function authView(){
       const {error}=await sb.auth.updateUser({password:F('np')});if(error)return err(error);S.recover=false;S.form={};S.info='Password updated.';boot()}},'Save password'));return c}
   if(S.auth==='signup')c.append(h('h2',{},'Create account'),inp('sname','Full name (e.g. Kunal Kumar)','text',{autocomplete:'name'}),inp('semail','Email','email',{autocomplete:'email'}),
     inp('spw','Password (12+ characters)','password',{autocomplete:'new-password'}),inp('spw2','Repeat password','password',{autocomplete:'new-password'}),
-    h('p',{class:'mute'},'Your username is created for you (first initial + surname, e.g. kkumar). An admin approves your account before you can see the roster.'),
+    h('p',{class:'mute'},'An admin approves your account before you can see the roster. Sign in with your email address.'),
     h('div',{class:'row'},h('button',{class:'p',onclick:signUp},'Create account'),h('button',{class:'lnk',onclick:()=>{S.auth='login';S.msg='';render()}},'I have an account')));
   else if(S.auth==='forgot')c.append(h('h2',{},'Reset password'),inp('femail','Your email','email'),
     h('div',{class:'row'},h('button',{class:'p',onclick:async()=>{await sb.auth.resetPasswordForEmail(F('femail').trim(),{redirectTo:location.origin+location.pathname});
       S.auth='login';S.info='If that email has an account, a reset link is on its way.';S.msg='';render()}},'Send reset link'),h('button',{class:'lnk',onclick:()=>{S.auth='login';render()}},'Back')));
-  else c.append(h('h2',{},'Sign in'),inp('lid','Username or email','text',{autocomplete:'username',autocapitalize:'none'}),inp('lpw','Password','password',{autocomplete:'current-password'}),
+  else c.append(h('h2',{},'Sign in'),inp('lemail','Email address','email',{autocomplete:'email',autocapitalize:'none'}),inp('lpw','Password','password',{autocomplete:'current-password'}),
     h('div',{class:'row'},h('button',{class:'p',onclick:login},'Sign in'),h('button',{class:'lnk',onclick:()=>{S.auth='signup';S.msg='';render()}},'Create account'),h('button',{class:'lnk',onclick:()=>{S.auth='forgot';S.msg='';render()}},'Forgot password?')));
   return c;
 }
 function waitView(){
   const r=S.me.status==='rejected';
   return h('div',{class:'card'},h('h2',{},r?'Access not approved':'Waiting for approval'),
-    h('p',{class:'mute'},r?'An admin has not approved this account. Contact your manager.':'Thanks, '+S.me.full_name+'. Your username is '+S.me.username+'. An admin needs to approve your account before you can see the roster. This page checks automatically.'));
+    h('p',{class:'mute'},r?'An admin has not approved this account. Contact your manager.':'Thanks, '+S.me.full_name+'. An admin needs to approve your account before you can see the roster. This page checks automatically.'));
 }
 
 /* ---------- fairness ---------- */
@@ -430,14 +419,14 @@ function requests(){
 }
 function membersView(){
   const c=h('div',{class:'card'},h('h2',{},'Approved members'),h('p',{class:'mute'},'Set each person as Permanent or Casual. Permanent staff are offered shifts up to their monthly minimum first.'));
-  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name+' ('+m.username+')'),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
+  S.members.forEach(m=>{const a=S.avail[m.id];c.append(h('div',{class:'item'},h('div',{},h('b',{},m.name),h('div',{class:'mute'},a?'Min '+(a.min||0)+' · Max '+(a.max||'any')+' per month':'No availability yet')),
     h('div',{class:'row'},h('select',{style:'width:auto;margin:0',onchange:e=>run(sb.from('profiles').update({emp_type:e.target.value}).eq('id',m.id))},['Casual','Permanent'].map(t=>h('option',{value:t,...(m.type===t?{selected:''}:{})},t))),
       h('button',{class:'d',onclick:()=>{if(m.id!==S.me.id&&confirm('Remove '+m.name+'?'))run(sb.from('profiles').update({status:'rejected'}).eq('id',m.id))}},'Remove'))))});
   return c;
 }
 function render(){
   const y=window.scrollY,root=h('div',{});
-  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Parabellum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'Hobart and ERT roster'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},S.me.username+' · '+(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:async()=>{let remoteFailed=false,remoteMessage='';try{const result=await sb.auth.signOut();if(result.error){remoteFailed=true;remoteMessage=result.error.message||'Supabase could not revoke the session'}}catch(e){remoteFailed=true;remoteMessage=(e&&e.message)||'Supabase could not be reached'}if(remoteFailed){try{await sb.auth.stopAutoRefresh();const key='sb-lbzdrfmsdlljiffotkqb-auth-token';localStorage.removeItem(key);localStorage.removeItem(key+'-code-verifier');sessionStorage.removeItem(key);sessionStorage.removeItem(key+'-code-verifier')}catch(e){S.msg='Browser could not clear the saved login: '+((e&&e.message)||String(e));return render()}}if(idleTimer)clearTimeout(idleTimer);idleTimer=null;S.session=null;S.me=null;S.admin=false;S.ready=true;S.auth='login';S.recover=false;S.form={};S.msg='';S.info=remoteFailed?(/auth session missing/i.test(remoteMessage)?'You are signed out. Supabase had no active session to revoke.':'Signed out on this device. Supabase could not revoke the server session: '+remoteMessage):'';S.tab='roster';render()}},'Sign out')):null));
+  root.append(h('div',{class:'top'},h('div',{class:'brand'},h('div',{class:'brand-logo'},h('img',{src:'assets/abelum-international.png',alt:'Parabellum International'})),h('div',{class:'brand-copy'},h('span',{class:'brand-kicker'},'Staff scheduling'),h('h1',{},'Team Roster'),h('p',{},'Hobart and ERT roster'))),S.session?h('div',{class:'row'},S.me&&S.me.status==='approved'?h('span',{class:'chip'},(S.admin?'Admin':S.me.emp_type)):null,h('button',{onclick:async()=>{let remoteFailed=false,remoteMessage='';try{const result=await sb.auth.signOut();if(result.error){remoteFailed=true;remoteMessage=result.error.message||'Supabase could not revoke the session'}}catch(e){remoteFailed=true;remoteMessage=(e&&e.message)||'Supabase could not be reached'}if(remoteFailed){try{await sb.auth.stopAutoRefresh();const key='sb-lbzdrfmsdlljiffotkqb-auth-token';localStorage.removeItem(key);localStorage.removeItem(key+'-code-verifier');sessionStorage.removeItem(key);sessionStorage.removeItem(key+'-code-verifier')}catch(e){S.msg='Browser could not clear the saved login: '+((e&&e.message)||String(e));return render()}}if(idleTimer)clearTimeout(idleTimer);idleTimer=null;S.session=null;S.me=null;S.admin=false;S.ready=true;S.auth='login';S.recover=false;S.form={};S.msg='';S.info=remoteFailed?(/auth session missing/i.test(remoteMessage)?'You are signed out. Supabase had no active session to revoke.':'Signed out on this device. Supabase could not revoke the server session: '+remoteMessage):'';S.tab='roster';render()}},'Sign out')):null));
   if(S.msg)root.append(h('div',{class:'card bad'},S.msg));
   if(S.info)root.append(h('div',{class:'card ok'},S.info));
   if(!S.ready)root.append(h('p',{class:'mute'},'Loading…'));
